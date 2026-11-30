@@ -138,7 +138,10 @@
         <li>ADS over UDP, including the broadcast search for devices and the remote creation of AMS routes;</li>
         <li>symbol table upload and browsing;</li>
         <li>sum commands that bundle several requests into one; and</li>
-        <li>reading ranges of array elements, multi-dimensional arrays, or whole structures with one Form.</li>
+        <li>
+          reading ranges of array elements or multi-dimensional arrays with one Form, and structures with unions, bit
+          members, pointers, references, or interfaces.
+        </li>
       </ul>
     </section>
 
@@ -391,9 +394,10 @@ number          = 1*DIGIT / "0x" 1*HEXDIG
           </tbody>
         </table>
         <p>
-          The address does not carry the data type, which is given by <code>adsv:type</code>. A Form addresses a single
-          variable: an elementary value, a single array element, or a whole one-dimensional array, see
-          <a href="#arrays">Arrays</a>. Reading a range of array elements with one Form, such as
+          The address does not carry the data type, which is given by <code>adsv:type</code> or
+          <code>adsv:structureDefinition</code>. A Form addresses a single variable: an elementary value, a single array
+          element, a whole one-dimensional array, or a whole structure, see <a href="#arrays">Arrays</a> and
+          <a href="#structures">Structures</a>. Reading a range of array elements with one Form, such as
           <code>MAIN.g_arr[1..8]</code> in [[PLC4X-ADS]], is out of scope for this version of the binding.
         </p>
         <pre class="example json" title="Relative Form target">
@@ -519,11 +523,20 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
             <tr>
               <td><code>adsv:type</code></td>
               <td>ADS data type used to encode and decode the value.</td>
-              <td>required</td>
+              <td>required unless <code>adsv:structureDefinition</code> is present</td>
               <td>
                 <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
                 the values in <a href="#data-types">Data Types</a>)
               </td>
+            </tr>
+            <tr>
+              <td><code>adsv:structureDefinition</code></td>
+              <td>
+                Layout of the structure (DUT) used to encode and decode the value instead of <code>adsv:type</code>, see
+                <a href="#structures">Structures</a>.
+              </td>
+              <td>required unless <code>adsv:type</code> is present</td>
+              <td><a href="#structures">StructureDefinition</a></td>
             </tr>
             <tr>
               <td><code>adsv:service</code></td>
@@ -623,7 +636,7 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
               <td><code>adsv:elementCount</code></td>
               <td>
                 Number of elements of the one-dimensional array variable that the Form transfers as a whole, each of
-                <code>adsv:type</code>, see <a href="#arrays">Arrays</a>.
+                <code>adsv:type</code> or <code>adsv:structureDefinition</code>, see <a href="#arrays">Arrays</a>.
               </td>
               <td>optional, absent for a single value</td>
               <td>
@@ -901,10 +914,263 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
 }
         </pre>
         <p>
-          Multi-dimensional arrays, arrays of strings, and arrays of structures are not described by this version of the
-          binding. Their elements, and the members of their elements, can still be addressed one Form at a time by
-          symbol name, such as <code>GVL.aMotors%5B1%5D.nSpeed</code>.
+          An array of structures is described in <a href="#structures">Structures</a>. Multi-dimensional arrays and
+          arrays of strings are not described by this version of the binding. Their elements can still be addressed one
+          Form at a time by symbol name, such as <code>GVL.aNames%5B1%5D</code>.
         </p>
+      </section>
+
+      <section id="structures">
+        <h3>Structures</h3>
+        <p>
+          A TwinCAT PLC program declares a structure as a data unit type (DUT) with
+          <code>TYPE ST_Name : STRUCT ... END_STRUCT END_TYPE</code> [[IEC61131-3]]. A Form transfers a whole structure
+          variable in one request when it carries <code>adsv:structureDefinition</code> instead of
+          <code>adsv:type</code>. A Form MUST carry exactly one of the two terms. This is the same term name, with the
+          same shape, as in the EtherNet/IP binding, so that one generator and one Consumer can serve both.
+        </p>
+        <p><code>adsv:structureDefinition</code> has the following members:</p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>adsv:typeName</code></td>
+              <td>Name of the DUT as declared in the PLC program, such as <code>ST_Axis</code>.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:byteSize</code></td>
+              <td>
+                Size in bytes of one instance of the DUT, including padding. This is the size of the transfer and the
+                element stride of an array of the DUT.
+              </td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:fields</code></td>
+              <td>Field definitions, one per member of the DUT.</td>
+              <td>required</td>
+              <td>Array of at least one <a href="#structures">FieldDefinition</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Each field-definition object has the following members:</p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>adsv:name</code></td>
+              <td>Name of the member in the DUT.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, an IEC 61131-3 identifier
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:type</code></td>
+              <td>Elementary type of the member, see <a href="#data-types">Data Types</a>.</td>
+              <td>required for elementary members</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#data-types">Data Types</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:structureDefinition</code></td>
+              <td>Layout of a member that is itself a structure.</td>
+              <td>required for structure members</td>
+              <td><a href="#structures">StructureDefinition</a></td>
+            </tr>
+            <tr>
+              <td><code>adsv:byteOffset</code></td>
+              <td>
+                Offset of the member, or of its first element, from the start of the enclosing structure in bytes.
+              </td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:length</code></td>
+              <td>
+                Declared maximum number of characters of an <code>adsv:STRING</code> or
+                <code>adsv:WSTRING</code> member, with the same meaning as the Form term.
+              </td>
+              <td>optional, default 80 for strings</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:elementCount</code></td>
+              <td>
+                Number of elements of a one-dimensional array member, with the same meaning and restrictions as the Form
+                term, see <a href="#arrays">Arrays</a>.
+              </td>
+              <td>optional, absent for a single value</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>description</code></td>
+              <td>
+                Human-readable description of the member. This is the <code>description</code> term of the TD core
+                vocabulary [[WOT-THING-DESCRIPTION]] and is therefore not prefixed.
+              </td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>The following rules apply, and a Consumer MUST reject a Form that breaks one of them:</p>
+        <ul>
+          <li>
+            A field MUST carry exactly one of <code>adsv:type</code> and <code>adsv:structureDefinition</code>. A
+            Consumer processes nested structure definitions recursively; they MUST NOT be nested more than 32 levels
+            deep, counting the definition of the Form as the first level.
+          </li>
+          <li>
+            The size of a field is the size of its type from <a href="#data-types">Data Types</a>, or the
+            <code>adsv:byteSize</code> of its nested definition, multiplied by <code>adsv:elementCount</code> for an
+            array member. Every field MUST end within <code>adsv:byteSize</code> of its structure, and no two fields of
+            a structure may overlap, since this binding does not describe unions. Bytes that no field covers are
+            padding.
+          </li>
+          <li>
+            Field names are IEC 61131-3 identifiers, which are case-insensitive. The names of the fields of a structure
+            MUST therefore be unique when compared without regard to case.
+          </li>
+          <li>
+            All definitions with the same <code>adsv:typeName</code> in one Thing Description MUST describe the same
+            layout: the same <code>adsv:byteSize</code> and the same fields in the same order with the same names,
+            types, offsets, lengths, and element counts. Descriptions may differ. This lets a Consumer register one data
+            type per DUT.
+          </li>
+          <li>
+            A Form with <code>adsv:structureDefinition</code> MUST NOT carry <code>adsv:length</code>,
+            <code>adsv:scale</code>, or <code>adsv:offset</code>, and MUST NOT address the bit index groups
+            <code>0x4021</code>, <code>0xF021</code>, and <code>0xF031</code>.
+          </li>
+        </ul>
+        <p>
+          The offsets MUST describe the layout that the device uses in memory, which ADS transfers unchanged. That
+          layout depends on the target platform and on the <code>pack_mode</code> attribute of the DUT: TwinCAT 2 on x86
+          targets packs members without gaps, while TwinCAT 3 aligns a member on a boundary that matches its size, up to
+          8 bytes, and pads the structure to the alignment of its largest member. An <code>adsv:BOOL</code> member
+          occupies one byte. Because the device reports the offsets in its data type table, and TwinCAT writes them to
+          the TwinCAT Module Class (<code>.tmc</code>) file, authors SHOULD generate the definition from one of these
+          sources rather than by hand.
+        </p>
+        <p>
+          Members declared as <code>BIT</code>, pointers, references, interfaces, properties, and multi-dimensional
+          arrays cannot be described. A DUT that contains them is accessed one Form per describable member, such as
+          <code>GVL.stMotor.nSpeed</code>.
+        </p>
+        <p>
+          A Form transfers <code>adsv:byteSize</code> bytes, multiplied by <code>adsv:elementCount</code> for an array
+          of structures, whose elements follow each other at a stride of <code>adsv:byteSize</code>. An implementation
+          MAY compare this size with the size that the symbol table reports for the variable and MUST reject the Form
+          when the sizes differ. A device notification for a structure covers the whole structure.
+        </p>
+        <p>
+          The Property uses the WoT <code>object</code> data schema, or for an array of structures the
+          <code>array</code> data schema whose <code>items</code> is an <code>object</code> data schema. Its
+          <code>properties</code> SHOULD contain one member per field, named by <code>adsv:name</code>, with the data
+          schema that <a href="#data-types">Data Types</a> recommends for the field type, an <code>object</code> data
+          schema for a nested structure, and an <code>array</code> data schema for an array member. How values are read
+          and written is described in <a href="#structured-values">Structured Values</a>.
+        </p>
+        <pre class="example json" title="Structure definition with a nested structure and an array member">
+{
+  "adsv:structureDefinition": {
+    "adsv:typeName": "ST_Axis",
+    "adsv:byteSize": 32,
+    "adsv:fields": [
+      {
+        "adsv:name": "fPosition",
+        "adsv:type": "adsv:LREAL",
+        "adsv:byteOffset": 0,
+        "description": "Actual position in mm"
+      },
+      {
+        "adsv:name": "stState",
+        "adsv:byteOffset": 8,
+        "adsv:structureDefinition": {
+          "adsv:typeName": "ST_State",
+          "adsv:byteSize": 8,
+          "adsv:fields": [
+            { "adsv:name": "bEnabled", "adsv:type": "adsv:BOOL", "adsv:byteOffset": 0 },
+            { "adsv:name": "nErrorId", "adsv:type": "adsv:UDINT", "adsv:byteOffset": 4 }
+          ]
+        }
+      },
+      {
+        "adsv:name": "aSetpoints",
+        "adsv:type": "adsv:REAL",
+        "adsv:byteOffset": 16,
+        "adsv:elementCount": 3
+      }
+    ]
+  }
+}
+        </pre>
+        <p>
+          This is the TwinCAT 3 layout of <code>ST_Axis</code> with the members <code>fPosition : LREAL</code>,
+          <code>stState : ST_State</code>, and <code>aSetpoints : ARRAY [1..3] OF REAL</code>, where
+          <code>ST_State</code> has the members <code>bEnabled : BOOL</code> and <code>nErrorId : UDINT</code>: three
+          padding bytes follow <code>bEnabled</code>, and four follow <code>aSetpoints</code>, so that the structure
+          size is a multiple of the 8-byte alignment of <code>fPosition</code>.
+        </p>
+
+        <section id="structure-definition-precedence">
+          <h4>Structure Definitions and the Data Type Table</h4>
+          <p>
+            A TwinCAT PLC runtime publishes, next to its symbol table, a data type table that describes every DUT with
+            its size and the name, type, offset, and size of each member. A client uploads it with an ADS Read request
+            to the index group <code>0xF00E</code> (<code>ADSIGRP_SYM_DT_UPLOAD</code>), after reading its length from
+            the index group <code>0xF00F</code> (<code>ADSIGRP_SYM_UPLOADINFO2</code>) [[ADS-BASICS]]. An embedded
+            <code>adsv:structureDefinition</code> can go stale after the PLC program is downloaded again, and then
+            decodes wrong values silently.
+          </p>
+          <p>
+            A Consumer that can read the data type table MAY compare it with <code>adsv:structureDefinition</code>
+            and SHOULD warn when the two differ. Whether or not it does, it MUST reject the Form when the size of the
+            transfer differs from the size that the device reports for the variable. A Consumer that cannot decode a
+            whole structure MAY use Forms that address the members one by one, such as
+            <code>GVL.stAxis.fPosition</code>, which every surveyed implementation can execute.
+          </p>
+        </section>
       </section>
     </section>
 
@@ -926,16 +1192,18 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
               <td><code>readproperty</code></td>
               <td>
                 Send an ADS Read request for the index group and index offset of the variable, or for its symbol handle,
-                with the size of <code>adsv:type</code>, multiplied by <code>adsv:elementCount</code> for an array, and
-                decode the returned bytes according to <code>adsv:type</code>.
+                with the size of <code>adsv:type</code>, or the <code>adsv:byteSize</code> of
+                <code>adsv:structureDefinition</code>, multiplied by <code>adsv:elementCount</code> for an array, and
+                decode the returned bytes according to that term.
               </td>
               <td>The Form MUST identify a readable variable.</td>
             </tr>
             <tr>
               <td><code>writeproperty</code></td>
               <td>
-                Encode the supplied value, or every element of a supplied array, according to <code>adsv:type</code>
-                and send it with an ADS Write request.
+                Encode the supplied value, or every element of a supplied array, according to <code>adsv:type</code> and
+                send it with an ADS Write request. For a structure, read the variable first, replace the supplied
+                members, and write the whole structure back, see <a href="#structured-values">Structured Values</a>.
               </td>
               <td>The property MUST NOT be declared <code>readOnly: true</code>.</td>
             </tr>
@@ -1110,18 +1378,55 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         <a href="#value-conversion">Value Conversion</a> when it is declared.
       </p>
       <p>
-        A Consumer MUST use both the WoT Data Schema and the Form's ADS <code>adsv:type</code>. The WoT Data Schema
-        describes the application-facing value, while the Form term identifies the device representation. An
-        implementation MAY compare <code>adsv:type</code> with the type that the symbol table reports for the variable
-        and MUST reject the Form when the sizes differ.
+        A Consumer MUST use both the WoT Data Schema and the Form's <code>adsv:type</code> or
+        <code>adsv:structureDefinition</code>. The WoT Data Schema describes the application-facing value, while the
+        Form term identifies the device representation. An implementation MAY compare the Form term with the type that
+        the symbol table reports for the variable and MUST reject the Form when the sizes differ.
       </p>
       <p>
-        This version of the binding does not describe the layout of a user-defined structure, whose packing depends on
-        the target platform and on the <code>pack_mode</code> attribute of the PLC program. A structured value is
-        described by one Form per member, each addressing the member by its symbol name, such as
-        <code>GVL.stMotor.nSpeed</code>, which is the access method that both surveyed implementations support. A
-        one-dimensional array of an elementary type is exchanged as a JSON array, see <a href="#arrays">Arrays</a>.
+        A one-dimensional array is exchanged as a JSON array, see <a href="#arrays">Arrays</a>, and a structure as a
+        JSON object, see <a href="#structured-values">Structured Values</a>.
       </p>
+
+      <section id="structured-values">
+        <h3>Structured Values</h3>
+        <p>
+          A structure is represented to the WoT Consumer as a JSON object with one member per field, named by
+          <code>adsv:name</code>. A nested structure is a nested JSON object, an array member is a JSON array, and an
+          array of structures is a JSON array of JSON objects. <code>readproperty</code> returns every field.
+        </p>
+        <pre class="example json" title="Application-facing value of ST_Axis">
+{
+  "fPosition": 125.5,
+  "stState": { "bEnabled": true, "nErrorId": 0 },
+  "aSetpoints": [10, 20.5, 30]
+}
+        </pre>
+        <p>
+          When writing a structure, an implementation MUST preserve the bytes that no field covers, such as padding,
+          which requires reading the variable before writing it back. The following rules apply to the JSON object of a
+          <code>writeproperty</code> request:
+        </p>
+        <ul>
+          <li>
+            members are matched to fields without regard to case, and an implementation MUST reject a member that no
+            field names instead of ignoring it;
+          </li>
+          <li>
+            a field whose member is absent or <code>null</code> keeps the value read from the device, so that a request
+            can change some fields only, such as <code>{ "stState": { "bEnabled": false } }</code>; and
+          </li>
+          <li>
+            an array member, and the JSON array of an array of structures, MUST be supplied complete, as described in
+            <a href="#arrays">Arrays</a>.
+          </li>
+        </ul>
+        <p class="note">
+          The read and the write are two ADS requests. When the PLC program changes a field between them, the write
+          restores the value read before. A field that both the PLC program and a Consumer change is better exposed
+          through its own Form, addressing the member by its symbol name.
+        </p>
+      </section>
 
       <section id="contenttype">
         <h3>ADS <code>contentType</code></h3>
@@ -1300,6 +1605,50 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         </p>
       </section>
 
+      <section id="example-structure">
+        <h3>Structure Variable</h3>
+        <pre class="example json" title="Motor of the DUT ST_Motor">
+{
+  "Motor": {
+    "type": "object",
+    "properties": {
+      "bRunning": { "type": "boolean" },
+      "nSpeed": { "type": "integer", "minimum": -32768, "maximum": 32767 },
+      "fCurrent": { "type": "number" },
+      "sName": { "type": "string", "maxLength": 15 }
+    },
+    "readOnly": false,
+    "observable": true,
+    "forms": [
+      {
+        "href": "GVL.stMotor",
+        "op": ["readproperty", "writeproperty", "observeproperty"],
+        "contentType": "application/octet-stream",
+        "adsv:structureDefinition": {
+          "adsv:typeName": "ST_Motor",
+          "adsv:byteSize": 24,
+          "adsv:fields": [
+            { "adsv:name": "bRunning", "adsv:type": "adsv:BOOL", "adsv:byteOffset": 0 },
+            { "adsv:name": "nSpeed", "adsv:type": "adsv:INT", "adsv:byteOffset": 2 },
+            { "adsv:name": "fCurrent", "adsv:type": "adsv:REAL", "adsv:byteOffset": 4 },
+            { "adsv:name": "sName", "adsv:type": "adsv:STRING", "adsv:byteOffset": 8, "adsv:length": 15 }
+          ]
+        },
+        "adsv:pollingTime": 500
+      }
+    ]
+  }
+}
+        </pre>
+        <p>
+          For the TwinCAT 3 declaration of <code>ST_Motor</code> with the members <code>bRunning : BOOL</code>,
+          <code>nSpeed : INT</code>, <code>fCurrent : REAL</code>, and <code>sName : STRING(15)</code>, a
+          <code>readproperty</code> reads 24 bytes, and a <code>writeproperty</code> request with the value
+          <code>{ "nSpeed": 1500 }</code> reads the structure, replaces <code>nSpeed</code>, and writes all 24 bytes
+          back.
+        </p>
+      </section>
+
       <section id="example-twincat2">
         <h3>TwinCAT 2 with Device Notifications</h3>
         <pre class="example json" title="TwinCAT 2 Thing Description">
@@ -1358,8 +1707,13 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
       <ul>
         <li>
           implements this binding, including all terms of the <code>adsv</code> vocabulary, all data types, arrays with
-          <code>adsv:elementCount</code>, index group and offset access, and observation with ADS device notifications,
-          and announces the binding URI <code>https://www.w3.org/2026/wot/ads</code>;
+          <code>adsv:elementCount</code>, structures and arrays of structures with
+          <code>adsv:structureDefinition</code>, index group and offset access, and observation with ADS device
+          notifications, and announces the binding URI <code>https://www.w3.org/2026/wot/ads</code>;
+        </li>
+        <li>
+          registers an OPC UA structured data type for each <code>adsv:typeName</code>, so that OPC UA clients receive a
+          structure as one value, and accepts both a decoded value and its binary encoding when such a value is written;
         </li>
         <li>
           takes the source AMS Net ID from its configuration or, when none is configured, derives it from a local IPv4
@@ -1381,12 +1735,17 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         </li>
         <li>
           serves a read of a property whose only Form operation is <code>writeproperty</code> from the value it last
-          wrote; and
+          wrote;
         </li>
         <li>
-          ships a generator, UA-WoTGenerator, that creates a Thing Model following this binding from the symbols of a
-          TwinCAT Module Class (<code>.tmc</code>) file, and can create a Thing Description from the uploaded symbol
-          table of a running PLC runtime with the same mapping, which this binding leaves out of scope.
+          creates a Thing Description by browsing the uploaded symbol and data type tables of a running PLC runtime,
+          which this binding leaves out of scope; and
+        </li>
+        <li>
+          ships a generator, UA-WoTGenerator, that creates a Thing Model following this binding from the symbols and
+          data types of a TwinCAT Module Class (<code>.tmc</code>) file with the same mapping. Both emit
+          <code>adsv:structureDefinition</code> for structure variables and skip members that this binding cannot
+          describe.
         </li>
       </ul>
       <p>The ADS driver of Apache PLC4X [[PLC4X-ADS]] currently:</p>

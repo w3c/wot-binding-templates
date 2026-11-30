@@ -33,6 +33,91 @@
         "adsv:DT"
       ]
     },
+    "structureDefinition": {
+      "type": "object",
+      "properties": {
+        "adsv:typeName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "adsv:byteSize": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "adsv:fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/fieldDefinition"
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["adsv:typeName", "adsv:byteSize", "adsv:fields"]
+    },
+    "fieldDefinition": {
+      "type": "object",
+      "properties": {
+        "adsv:name": {
+          "type": "string",
+          "pattern": "^[A-Za-z_][A-Za-z0-9_]*$"
+        },
+        "adsv:type": {
+          "$ref": "#/definitions/adsPrimitiveType"
+        },
+        "adsv:structureDefinition": {
+          "$ref": "#/definitions/structureDefinition"
+        },
+        "adsv:byteOffset": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adsv:length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "adsv:elementCount": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": ["adsv:name", "adsv:byteOffset"],
+      "oneOf": [
+        {
+          "required": ["adsv:type"],
+          "not": {
+            "required": ["adsv:structureDefinition"]
+          }
+        },
+        {
+          "required": ["adsv:structureDefinition"],
+          "not": {
+            "required": ["adsv:type"]
+          }
+        }
+      ],
+      "dependentSchemas": {
+        "adsv:length": {
+          "required": ["adsv:type"],
+          "properties": {
+            "adsv:type": {
+              "enum": ["adsv:STRING", "adsv:WSTRING"]
+            }
+          }
+        },
+        "adsv:elementCount": {
+          "properties": {
+            "adsv:type": {
+              "not": {
+                "enum": ["adsv:STRING", "adsv:WSTRING"]
+              }
+            }
+          }
+        }
+      }
+    },
     "adsForm": {
       "type": "object",
       "properties": {
@@ -52,6 +137,9 @@
         },
         "adsv:type": {
           "$ref": "#/definitions/adsPrimitiveType"
+        },
+        "adsv:structureDefinition": {
+          "$ref": "#/definitions/structureDefinition"
         },
         "adsv:service": {
           "type": "string",
@@ -105,7 +193,21 @@
           "type": "number"
         }
       },
-      "required": ["href", "op", "contentType", "adsv:type"],
+      "required": ["href", "op", "contentType"],
+      "oneOf": [
+        {
+          "required": ["adsv:type"],
+          "not": {
+            "required": ["adsv:structureDefinition"]
+          }
+        },
+        {
+          "required": ["adsv:structureDefinition"],
+          "not": {
+            "required": ["adsv:type"]
+          }
+        }
+      ],
       "anyOf": [
         {
           "description": "Address-bearing href naming a symbol, with brackets percent-encoded.",
@@ -135,6 +237,38 @@
           },
           "then": {
             "required": ["adsv:indexOffset"]
+          }
+        },
+        {
+          "if": {
+            "required": ["adsv:structureDefinition"]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["adsv:length"]
+                },
+                {
+                  "required": ["adsv:scale"]
+                },
+                {
+                  "required": ["adsv:offset"]
+                }
+              ]
+            },
+            "properties": {
+              "adsv:indexGroup": {
+                "not": {
+                  "enum": [16417, 61473, 61489]
+                }
+              },
+              "href": {
+                "not": {
+                  "pattern": "(^|/)(0x4021|0x[Ff]021|0x[Ff]031|16417|61473|61489)/"
+                }
+              }
+            }
           }
         },
         {

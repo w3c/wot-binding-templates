@@ -1,0 +1,1322 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="https://www.w3.org/Tools/respec/respec-w3c" class="remove"></script>
+    <script class="remove">
+      var respecConfig = {
+        specStatus: "ED",
+        group: "wg/wot",
+        editors: [
+          {
+            name: "Erich Barnstedt",
+            company: "Microsoft",
+            companyURL: "https://www.microsoft.com"
+          }
+        ],
+        edDraftURI: "https://w3c.github.io/wot-binding-templates/bindings/protocols/mcp/",
+        shortName: "wot-mcp-binding",
+        github: "https://github.com/w3c/wot-binding-templates",
+        localBiblio: {
+          "WOT-BINDING-REGISTRY": {
+            title: "Web of Things (WoT) Binding Registry",
+            href: "https://w3c.github.io/wot-binding-registry/",
+            authors: ["Ege Korkan"],
+            publisher: "W3C",
+            date: "November 2025"
+          },
+          "MC-PROTOCOL": {
+            title: "MELSEC Communication Protocol Reference Manual, SH-080008",
+            href: "https://dl.mitsubishielectric.com/dl/fa/document/manual/plc/sh080008/sh080008ab.pdf",
+            publisher: "Mitsubishi Electric Corporation",
+            date: "May 2022"
+          },
+          "PLC4X-SLMP": {
+            title: "Apache PLC4X, SLMP (Mitsubishi MELSEC) driver documentation, version 1.0.0",
+            href: "https://plc4x.apache.org/plc4x/latest/users/protocols/slmp.html",
+            publisher: "The Apache Software Foundation"
+          },
+          "UA-EDGETRANSLATOR-MCP": {
+            title: "OPC Foundation UA Edge Translator, Mitsubishi MC protocol driver",
+            href: "https://github.com/OPCFoundation/UA-EdgeTranslator/tree/main/ProtocolDrivers/Mitsubishi",
+            publisher: "OPC Foundation"
+          }
+        },
+        otherLinks: [
+          {
+            key: "WoT Binding Registry",
+            data: [
+              {
+                value: "Web of Things (WoT) Binding Registry",
+                href: "https://w3c.github.io/wot-binding-registry/"
+              }
+            ]
+          },
+          {
+            key: "Bindings Section of the TD Specification",
+            data: [
+              {
+                value: "Explanation of the binding mechanism",
+                href: "https://w3c.github.io/wot-thing-description/#bindings"
+              }
+            ]
+          },
+          {
+            key: "JSON Schema",
+            data: [
+              {
+                value: "MC Protocol JSON Schema",
+                href: "mcp.schema.json"
+              }
+            ]
+          }
+        ]
+      };
+    </script>
+    <title>Web of Things (WoT) Mitsubishi MC Protocol Binding</title>
+  </head>
+
+  <body>
+    <section id="abstract">
+      <p>
+        This Web of Things (WoT) protocol binding provides guidance for the Mitsubishi Electric MELSEC Communication
+        Protocol (MC protocol), also published as SLMP, covering the MELSEC iQ-R, iQ-L, iQ-F, Q, L, and QnA controller
+        series over Ethernet.
+      </p>
+      <p>The binding defines:</p>
+      <ul>
+        <li>the <code>mcp</code> URI scheme used to identify a controller, including network and station number;</li>
+        <li>the frame, data code, and routing parameters a Consumer needs before it can address a device;</li>
+        <li>device addressing in WoT Forms, both as a GX Works-style device name and as explicit Form terms;</li>
+        <li>the data types and their encoding in word and bit devices;</li>
+        <li>polling behavior, timeouts, and linear value conversion for observed properties; and</li>
+        <li>mappings between WoT property operations and MC protocol commands.</li>
+      </ul>
+      <p>This protocol binding is not a Mitsubishi Electric specification.</p>
+    </section>
+
+    <section id="sotd">
+      <p><em>This document is a work in progress.</em></p>
+      <p>
+        This initial version of the binding focuses exclusively on device data access, that is, reading and writing the
+        bit and word devices of MELSEC controllers with the 3E and 4E frames of the MC protocol over TCP
+        [[MC-PROTOCOL]]. It follows the two open implementations surveyed for it, the Mitsubishi driver of the OPC
+        Foundation UA Edge Translator [[UA-EDGETRANSLATOR-MCP]] and the SLMP driver of Apache PLC4X [[PLC4X-SLMP]].
+        Remote control of the controller, buffer memory of intelligent function modules, and serial communication are
+        expected to be covered by future versions.
+      </p>
+    </section>
+
+    <section id="introduction">
+      <h2>Introduction</h2>
+      <p>
+        The MC protocol is the protocol that external devices use to read and write the devices of Mitsubishi Electric
+        MELSEC controllers through a built-in Ethernet port or an Ethernet module [[MC-PROTOCOL]]. On Ethernet it is
+        also known as SLMP (SeamLess Message Protocol). A client addresses a value by naming a device, such as the data
+        register <code>D</code> or the internal relay <code>M</code>, and a device number, together with the number of
+        points to transfer, in either bit units or 16-bit word units.
+      </p>
+      <p>
+        The MC protocol exposes no symbol table: labels defined in GX Works2 or GX Works3 are not visible to the client
+        unless they are assigned to a device. The device is therefore taken from the engineering project. A Thing
+        Description [[WOT-THING-DESCRIPTION]] carries that device, the data type, and the connection parameters, which
+        is exactly the information a Consumer cannot obtain from the controller itself.
+      </p>
+      <p>The following topics are outside the initial scope:</p>
+      <ul>
+        <li>the 1E frame of the MELSEC-A and FX3 Ethernet modules, and the 1C to 4C frames of serial communication;</li>
+        <li>remote RUN, STOP, PAUSE, and RESET of the controller, and remote password unlock and lock;</li>
+        <li>buffer memory of intelligent function modules and access to other stations by extension specification;</li>
+        <li>labels, which the iQ-R series can access with dedicated commands;</li>
+        <li>monitor registration and random read and write of non-contiguous devices with one Form;</li>
+        <li>individual bits of word devices, such as <code>D100.3</code>; and</li>
+        <li>reading a range of devices as an array with one Form.</li>
+      </ul>
+    </section>
+
+    <section id="conformance">
+      <p>
+        A Thing Description conforms to this binding when all Forms using the <code>mcp</code> scheme follow the
+        normative requirements in this document.
+      </p>
+      <p>An implementation conforms to this binding when it:</p>
+      <ol>
+        <li>recognizes the <code>mcp</code> URI scheme;</li>
+        <li>resolves relative Form <code>href</code> values against the Thing Description <code>base</code> URI;</li>
+        <li>uses the network and station number of the endpoint URI in every request;</li>
+        <li>uses the frame and data code declared in the Thing Description;</li>
+        <li>supports the operation mappings it advertises; and</li>
+        <li>interprets the declared device and data type correctly.</li>
+      </ol>
+      <p>
+        The <dfn>interoperable profile</dfn> of this binding is the subset of its URI components, vocabulary terms, and
+        behaviors that every conforming Consumer MUST support. A Thing Description that uses only the interoperable
+        profile therefore works with every conforming Consumer, while anything outside it, such as a binding extension,
+        is only understood by Consumers that implement that extension. Unless a section states otherwise, all URI
+        components, vocabulary terms, and operation mappings defined normatively in this document belong to the
+        interoperable profile.
+      </p>
+    </section>
+
+    <section id="uri-scheme">
+      <h2>URI Scheme and Addressing</h2>
+
+      <section id="endpoint-uri">
+        <h3>Endpoint URI</h3>
+        <p>An MC protocol endpoint is identified by an <code>mcp</code> URI:</p>
+        <pre class="nohighlight">
+mcp-URI = "mcp://" host ":" port [ "/" network "," station ] [ "/" ]
+network = 1*3DIGIT
+station = 1*3DIGIT
+        </pre>
+        <p>Where:</p>
+        <ul>
+          <li>
+            <code>host</code> is an IPv4 address or a host name, such as <code>mydevice.local</code>, of the controller
+            or of the Ethernet module in front of it. IPv6 is not supported by MELSEC controllers and MUST NOT be used;
+          </li>
+          <li>
+            <code>port</code> is the TCP port that is opened for the MC protocol in the Ethernet configuration of the
+            controller. The MC protocol has no registered default port, and the port MUST be given;
+          </li>
+          <li>
+            <code>network</code> is the network number of the request destination, from 0 to 239, and
+            <code>station</code> is its station number, from 1 to 120, or 255 for the connected station. When they are
+            omitted, an implementation MUST assume network <code>0</code> and station <code>255</code>, which address
+            the controller that the Consumer is connected to.
+          </li>
+        </ul>
+        <p>
+          Network and station number are part of the [=interoperable profile=], because a connected controller can relay
+          a request to another station of a CC-Link IE or MELSECNET network. In the request frame they are the network
+          number and the PC number [[MC-PROTOCOL]].
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Endpoint</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>mcp://192.168.3.39:5000/</code></td>
+              <td>The connected controller, with the open port 5000</td>
+            </tr>
+            <tr>
+              <td><code>mcp://192.168.3.39:5000/0,255/</code></td>
+              <td>The same controller with explicit network and station number</td>
+            </tr>
+            <tr>
+              <td><code>mcp://192.168.3.39:5000/1,2/</code></td>
+              <td>Station 2 of network 1, reached through the connected controller</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          A Thing Description SHOULD place the endpoint, including network and station number, in <code>base</code> and
+          use relative addresses in individual Forms. Such a <code>base</code> MUST end with <code>/</code>; otherwise
+          reference resolution [[RFC3986]] replaces the network and station number with the address.
+        </p>
+        <pre class="example json" title="Endpoint in base">
+{
+  "base": "mcp://192.168.3.39:5000/0,255/",
+  "mcpv:series": "iQ-R"
+}
+        </pre>
+      </section>
+
+      <section id="connection-parameters">
+        <h3>Connection Parameters</h3>
+        <p>
+          The MC protocol has several message formats, and a controller only answers in the format its Ethernet
+          configuration was set up for. The format cannot be negotiated, so it has to be stated in the Thing
+          Description.
+        </p>
+        <ul>
+          <li>
+            <code>mcpv:frame</code> selects the 3E frame (<code>3E</code>) or the 4E frame (<code>4E</code>), which adds
+            a serial number to match responses to requests. When absent, an implementation MUST use the 3E frame.
+          </li>
+          <li>
+            <code>mcpv:dataCode</code> selects binary code (<code>binary</code>) or ASCII code (<code>ascii</code>) and
+            MUST match the <em>Communication Data Code</em> setting of the controller. When absent, an implementation
+            MUST use binary code.
+          </li>
+          <li>
+            <code>mcpv:series</code> names the controller series, one of <code>iQ-R</code>, <code>iQ-L</code>,
+            <code>iQ-F</code>, <code>Q</code>, <code>L</code>, or <code>QnA</code>. It determines the notation of the
+            device numbers, see <a href="#devices">Devices</a>. When absent, an implementation MUST assume
+            <code>Q</code>.
+          </li>
+          <li>
+            <code>mcpv:ioNumber</code> and <code>mcpv:moduleStation</code> are the request destination module I/O number
+            and station number. When absent, an implementation MUST use <code>0x03FF</code> (<code>1023</code>), the
+            connected CPU, and <code>0</code>. In a multiple CPU system, the CPU modules 1 to 4 are addressed with the
+            I/O numbers <code>0x03E0</code> to <code>0x03E3</code>.
+          </li>
+        </ul>
+        <p>
+          An implementation MAY use the iQ-R format of the device commands, with four-byte device numbers and two-byte
+          device codes, for controllers of the <code>iQ-R</code> and <code>iQ-L</code> series, and MUST use the Q/L
+          format otherwise [[MC-PROTOCOL]].
+        </p>
+      </section>
+
+      <section id="variable-address">
+        <h3>Variable Address</h3>
+        <p>The resolved Form target identifies one value in the controller devices:</p>
+        <pre class="nohighlight">
+mcp-address-URI = mcp-URI "/" address
+address         = device device-number ":" data-type
+device          = "X" / "Y" / "M" / "L" / "F" / "V" / "B" / "SM" / "SB" / "DX" / "DY"
+                / "TS" / "TC" / "SS" / "SC" / "CS" / "CC"
+                / "D" / "W" / "R" / "ZR" / "SD" / "SW" / "TN" / "SN" / "CN" / "Z"
+device-number   = 1*HEXDIG
+data-type       = type-name [ "(" length ")" ]
+        </pre>
+        <p>
+          The <code>address</code> is the device notation of GX Works2 and GX Works3, so that it can be copied from the
+          engineering project, followed by the data type, which is the notation of [[PLC4X-SLMP]]. The device number is
+          written in the notation that the <a href="#devices">Devices</a> table gives for the device. The optional
+          <code>length</code> declares the length of a <code>STRING</code> or <code>WSTRING</code> value in characters.
+          The address contains a colon, so a relative <code>href</code> carrying an address MUST start with
+          <code>./</code>, as in <code>./D100:INT</code>, because a colon is not allowed in the first segment of a
+          relative reference [[RFC3986]]. Reference resolution removes the leading <code>./</code>.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Address</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>D100:INT</code></td>
+              <td>16-bit signed integer in data register 100</td>
+            </tr>
+            <tr>
+              <td><code>D200:REAL</code></td>
+              <td>Single-precision floating point value in data registers 200 and 201</td>
+            </tr>
+            <tr>
+              <td><code>M10:BOOL</code></td>
+              <td>Internal relay 10</td>
+            </tr>
+            <tr>
+              <td><code>X1F:BOOL</code></td>
+              <td>Input 1F (hexadecimal) on a Q, L, or iQ-R controller</td>
+            </tr>
+            <tr>
+              <td><code>X17:BOOL</code></td>
+              <td>Input 17 (octal) on an iQ-F controller</td>
+            </tr>
+            <tr>
+              <td><code>W1A:WORD</code></td>
+              <td>Link register 1A (hexadecimal)</td>
+            </tr>
+            <tr>
+              <td><code>M0:WORD</code></td>
+              <td>Internal relays 0 to 15, read in word units</td>
+            </tr>
+            <tr>
+              <td><code>D300:STRING(20)</code></td>
+              <td>String of up to 20 characters in data registers 300 to 310</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          A Form addresses a single value. Reading a range of devices with one Form, such as
+          <code>R200[0..3]:REAL</code> in [[PLC4X-SLMP]], is out of scope for this version of the binding.
+        </p>
+        <pre class="example json" title="Relative Form target">
+{
+  "href": "./D100:INT",
+  "op": ["readproperty"],
+  "contentType": "application/octet-stream",
+  "mcpv:type": "mcpv:INT"
+}
+        </pre>
+        <p>
+          When the Thing Description contains <code>"base": "mcp://192.168.3.39:5000/0,255/"</code>, the resolved target
+          is <code>mcp://192.168.3.39:5000/0,255/D100:INT</code>.
+        </p>
+      </section>
+
+      <section id="explicit-address-terms">
+        <h3>Explicit Address Terms</h3>
+        <p>
+          A Form MAY instead describe the device with the explicit terms <code>mcpv:device</code>,
+          <code>mcpv:deviceNumber</code>, and <code>mcpv:length</code>. This avoids parsing a Mitsubishi-specific string
+          in Consumers that generate Thing Descriptions from an engineering export, and it is the shape that the device
+          commands of the protocol take. The value of <code>mcpv:deviceNumber</code> is the numeric value of the device
+          number regardless of its notation, so input <code>X1F</code> of a Q series controller has the device number
+          <code>31</code>.
+        </p>
+        <p>
+          When the explicit terms are present, they take precedence over the address in <code>href</code>, and the
+          <code>href</code> then only identifies the Form target. A Consumer MUST reject a Form in which both forms of
+          addressing are present and describe different locations. Every Form MUST carry at least one of the two.
+        </p>
+        <pre class="example json" title="Explicit address terms">
+{
+  "href": "TankLevel",
+  "op": ["readproperty"],
+  "contentType": "application/octet-stream",
+  "mcpv:type": "mcpv:INT",
+  "mcpv:device": "D",
+  "mcpv:deviceNumber": 100
+}
+        </pre>
+      </section>
+    </section>
+
+    <section id="vocabulary">
+      <h2>MC Protocol Vocabulary</h2>
+      <p>
+        The examples use the prefix <code>mcpv</code> for the provisional namespace. The prefix intentionally differs
+        from the <code>mcp</code> URI scheme name so that vocabulary terms are not confused with the scheme.
+      </p>
+      <pre class="example json" title="Vocabulary prefix">
+{
+  "mcpv": "https://www.w3.org/2026/wot/mcp"
+}
+      </pre>
+      <p>The namespace URI is provisional. It does not imply that a vocabulary is published at that location.</p>
+
+      <section id="thing-terms">
+        <h3>Thing Terms</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Vocabulary term</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>mcpv:series</code></td>
+              <td>Controller series, see <a href="#connection-parameters">Connection Parameters</a>.</td>
+              <td>optional, default <code>Q</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, one of <code>iQ-R</code>, <code>iQ-L</code>, <code>iQ-F</code>, <code>Q</code>, <code>L</code>, or
+                <code>QnA</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:frame</code></td>
+              <td>Message frame, see <a href="#connection-parameters">Connection Parameters</a>.</td>
+              <td>optional, default <code>3E</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, one of <code>3E</code> or <code>4E</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:dataCode</code></td>
+              <td>Communication data code, see <a href="#connection-parameters">Connection Parameters</a>.</td>
+              <td>optional, default <code>binary</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, one of <code>binary</code> or <code>ascii</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:ioNumber</code></td>
+              <td>Request destination module I/O number.</td>
+              <td>optional, default <code>1023</code> (<code>0x03FF</code>)</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedShort"
+                  ><code>unsignedShort</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:moduleStation</code></td>
+              <td>Request destination module station number, used in multidrop connections.</td>
+              <td>optional, default <code>0</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedByte"
+                  ><code>unsignedByte</code></a
+                >
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="form-terms">
+        <h3>Form Terms</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Vocabulary term</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>href</code></td>
+              <td>Device address, resolved against <code>base</code> when relative.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#anyURI"><code>anyURI</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>op</code></td>
+              <td>WoT operations supported by the Form.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> or Array
+                of <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:type</code></td>
+              <td>Data type used to encode and decode the value.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#data-types">Data Types</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:service</code></td>
+              <td>
+                Name of the MC protocol command used to perform the operations of the Form, analogous to
+                <code>htv:methodName</code> in the HTTP binding, see <a href="#service-names">Service Names</a>.
+              </td>
+              <td>optional, default as in <a href="#service-names">Service Names</a></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#service-names">Service Names</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:pollingTime</code></td>
+              <td>Requested polling interval for <code>observeproperty</code>, in milliseconds.</td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:timeout</code></td>
+              <td>Maximum time to wait for the controller response, in milliseconds.</td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:device</code></td>
+              <td>Device, see <a href="#devices">Devices</a>.</td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the codes in <a href="#devices">Devices</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:deviceNumber</code></td>
+              <td>Numeric value of the first device number of the value.</td>
+              <td>required when <code>mcpv:device</code> is present</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:length</code></td>
+              <td>Length of a <code>mcpv:STRING</code> or <code>mcpv:WSTRING</code> value, in characters.</td>
+              <td>required for strings addressed with the explicit terms</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:scale</code></td>
+              <td>
+                Factor applied to the controller value to obtain the application-facing value, see
+                <a href="#value-conversion">Value Conversion</a>.
+              </td>
+              <td>optional, default <code>1</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#double"><code>double</code></a
+                >, not zero
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcpv:offset</code></td>
+              <td>
+                Summand applied after <code>mcpv:scale</code>, see <a href="#value-conversion">Value Conversion</a>.
+              </td>
+              <td>optional, default <code>0</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#double"><code>double</code></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="devices">
+        <h3>Devices</h3>
+        <p>
+          The device determines which part of the controller memory the device number refers to, and whether it holds
+          bits or 16-bit words. Not every series has every device. The device code is the value that identifies the
+          device in binary code in the Q/L format of the device commands [[MC-PROTOCOL]].
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Device</th>
+              <th>Name</th>
+              <th>Unit</th>
+              <th>Device number notation</th>
+              <th>Device code</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>X</code></td>
+              <td>Input</td>
+              <td>bit</td>
+              <td>hexadecimal; octal on iQ-F</td>
+              <td><code>0x9C</code></td>
+            </tr>
+            <tr>
+              <td><code>Y</code></td>
+              <td>Output</td>
+              <td>bit</td>
+              <td>hexadecimal; octal on iQ-F</td>
+              <td><code>0x9D</code></td>
+            </tr>
+            <tr>
+              <td><code>M</code></td>
+              <td>Internal relay</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0x90</code></td>
+            </tr>
+            <tr>
+              <td><code>L</code></td>
+              <td>Latch relay</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0x92</code></td>
+            </tr>
+            <tr>
+              <td><code>F</code></td>
+              <td>Annunciator</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0x93</code></td>
+            </tr>
+            <tr>
+              <td><code>V</code></td>
+              <td>Edge relay</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0x94</code></td>
+            </tr>
+            <tr>
+              <td><code>B</code></td>
+              <td>Link relay</td>
+              <td>bit</td>
+              <td>hexadecimal</td>
+              <td><code>0xA0</code></td>
+            </tr>
+            <tr>
+              <td><code>SM</code></td>
+              <td>Special relay</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0x91</code></td>
+            </tr>
+            <tr>
+              <td><code>SB</code></td>
+              <td>Link special relay</td>
+              <td>bit</td>
+              <td>hexadecimal</td>
+              <td><code>0xA1</code></td>
+            </tr>
+            <tr>
+              <td><code>DX</code></td>
+              <td>Direct access input</td>
+              <td>bit</td>
+              <td>hexadecimal</td>
+              <td><code>0xA2</code></td>
+            </tr>
+            <tr>
+              <td><code>DY</code></td>
+              <td>Direct access output</td>
+              <td>bit</td>
+              <td>hexadecimal</td>
+              <td><code>0xA3</code></td>
+            </tr>
+            <tr>
+              <td><code>TS</code>, <code>TC</code></td>
+              <td>Timer contact, timer coil</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0xC1</code>, <code>0xC0</code></td>
+            </tr>
+            <tr>
+              <td><code>SS</code>, <code>SC</code></td>
+              <td>Retentive timer contact, retentive timer coil</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0xC7</code>, <code>0xC6</code></td>
+            </tr>
+            <tr>
+              <td><code>CS</code>, <code>CC</code></td>
+              <td>Counter contact, counter coil</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0xC4</code>, <code>0xC3</code></td>
+            </tr>
+            <tr>
+              <td><code>D</code></td>
+              <td>Data register</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xA8</code></td>
+            </tr>
+            <tr>
+              <td><code>W</code></td>
+              <td>Link register</td>
+              <td>word</td>
+              <td>hexadecimal</td>
+              <td><code>0xB4</code></td>
+            </tr>
+            <tr>
+              <td><code>R</code></td>
+              <td>File register, block switching</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xAF</code></td>
+            </tr>
+            <tr>
+              <td><code>ZR</code></td>
+              <td>File register, serial number access</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xB0</code></td>
+            </tr>
+            <tr>
+              <td><code>SD</code></td>
+              <td>Special register</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xA9</code></td>
+            </tr>
+            <tr>
+              <td><code>SW</code></td>
+              <td>Link special register</td>
+              <td>word</td>
+              <td>hexadecimal</td>
+              <td><code>0xB5</code></td>
+            </tr>
+            <tr>
+              <td><code>TN</code></td>
+              <td>Timer current value</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xC2</code></td>
+            </tr>
+            <tr>
+              <td><code>SN</code></td>
+              <td>Retentive timer current value</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xC8</code></td>
+            </tr>
+            <tr>
+              <td><code>CN</code></td>
+              <td>Counter current value</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xC5</code></td>
+            </tr>
+            <tr>
+              <td><code>Z</code></td>
+              <td>Index register</td>
+              <td>word</td>
+              <td>decimal</td>
+              <td><code>0xCC</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          An implementation MUST reject an address whose device it does not support rather than accessing a different
+          device, and MUST reject a device number that is not valid in the notation of the device for the declared
+          <code>mcpv:series</code>.
+        </p>
+      </section>
+
+      <section id="data-types">
+        <h3>Data Types</h3>
+        <p>
+          The binding identifies data types with terms from the MC protocol vocabulary, named after the data types of GX
+          Works3. The last column gives the recommended WoT Data Schema.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Value</th>
+              <th>Size</th>
+              <th>WoT Data Schema recommendation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>mcpv:BOOL</code></td>
+              <td>1 bit, bit devices only</td>
+              <td><code>boolean</code></td>
+            </tr>
+            <tr>
+              <td><code>mcpv:WORD</code></td>
+              <td>1 word</td>
+              <td><code>integer</code>, minimum 0, maximum 65535</td>
+            </tr>
+            <tr>
+              <td><code>mcpv:INT</code></td>
+              <td>1 word</td>
+              <td><code>integer</code>, minimum -32768, maximum 32767</td>
+            </tr>
+            <tr>
+              <td><code>mcpv:UINT</code></td>
+              <td>1 word</td>
+              <td><code>integer</code>, minimum 0, maximum 65535</td>
+            </tr>
+            <tr>
+              <td><code>mcpv:DWORD</code></td>
+              <td>2 words</td>
+              <td><code>integer</code>, minimum 0</td>
+            </tr>
+            <tr>
+              <td><code>mcpv:DINT</code></td>
+              <td>2 words</td>
+              <td><code>integer</code>, minimum -2147483648, maximum 2147483647</td>
+            </tr>
+            <tr>
+              <td><code>mcpv:UDINT</code></td>
+              <td>2 words</td>
+              <td><code>integer</code>, minimum 0</td>
+            </tr>
+            <tr>
+              <td><code>mcpv:REAL</code></td>
+              <td>2 words, IEEE 754 single precision</td>
+              <td><code>number</code></td>
+            </tr>
+            <tr>
+              <td><code>mcpv:LREAL</code></td>
+              <td>4 words, IEEE 754 double precision</td>
+              <td><code>number</code></td>
+            </tr>
+            <tr>
+              <td><code>mcpv:STRING</code></td>
+              <td>Declared length plus 1 bytes, rounded up to whole words</td>
+              <td><code>string</code></td>
+            </tr>
+            <tr>
+              <td><code>mcpv:WSTRING</code></td>
+              <td>Declared length plus 1 words, UTF-16</td>
+              <td><code>string</code></td>
+            </tr>
+            <tr>
+              <td><code>mcpv:TIME</code></td>
+              <td>2 words, signed milliseconds</td>
+              <td><code>string</code>, ISO 8601 duration</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          A value of more than one word occupies consecutive devices, with the least significant word in the device with
+          the lowest device number. In binary code, each word is transferred with its low byte first, so that every
+          multi-byte value is transferred in little-endian byte order. In ASCII code, each word is transferred as four
+          hexadecimal characters, most significant first; an implementation converts to and from the same values.
+        </p>
+        <p>
+          A <code>mcpv:BOOL</code> value MUST be addressed in a bit device and is read and written in bit units, so that
+          neighboring bits are not affected. Any other type in a bit device is read and written in word units, where one
+          word holds 16 consecutive bits and the bit with the lowest device number is the least significant bit, so
+          <code>M0:WORD</code> holds the relays <code>M0</code> to <code>M15</code>.
+        </p>
+        <p>
+          A <code>mcpv:STRING</code> value holds two characters per word, the first character in the low byte, and is
+          terminated by a zero byte when it is shorter than the declared length. An implementation MUST decode the
+          characters up to the first zero byte, MUST NOT write more characters than the declared length, and MUST
+          terminate a shorter value with a zero byte. The characters are ASCII, or Shift_JIS where the controller
+          program uses it. A <code>mcpv:WSTRING</code> value uses the same layout with one UTF-16 character per word.
+        </p>
+        <p>Implementations MUST reject an unsupported type rather than silently decode it as another type.</p>
+      </section>
+
+      <section id="value-conversion">
+        <h3>Value Conversion</h3>
+        <p>
+          MELSEC programs frequently keep scaled integers, for example a temperature in tenths of a degree in an
+          <code>mcpv:INT</code> data register, or the digital output value of an analog input module between 0 and
+          32000. A Form MAY therefore carry <code>mcpv:scale</code> and <code>mcpv:offset</code>. The value of
+          <code>mcpv:scale</code> MUST NOT be zero, because a zero factor loses the raw value on reads and makes the
+          inverse conversion on writes undefined; a Consumer MUST reject a Form with a zero <code>mcpv:scale</code>.
+        </p>
+        <p>
+          When reading, a Consumer computes the application-facing value as
+          <code>value = raw &times; mcpv:scale + mcpv:offset</code>, and when writing it applies the inverse,
+          <code>raw = (value &minus; mcpv:offset) / mcpv:scale</code>, rounding to the nearest representable value of
+          the declared <code>mcpv:type</code>. These are the same two terms, with the same semantics, as in the Modbus,
+          EtherNet/IP, and S7Comm bindings, so that an author learns one rule for all of them.
+        </p>
+        <pre class="example json" title="Analog input scaled to degrees Celsius">
+{
+  "href": "./D10:INT",
+  "op": ["readproperty"],
+  "contentType": "application/octet-stream",
+  "mcpv:type": "mcpv:INT",
+  "mcpv:scale": 0.00625,
+  "mcpv:offset": -50
+}
+        </pre>
+      </section>
+    </section>
+
+    <section id="operation-mappings">
+      <h2>Operation Mappings</h2>
+
+      <section id="default-mappings">
+        <h3>Default Mappings</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>WoT operation</th>
+              <th>MC protocol behavior</th>
+              <th>Requirements</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>readproperty</code></td>
+              <td>
+                Send a Batch Read request for the device, the first device number, and the number of points of
+                <code>mcpv:type</code>, in bit units for <code>mcpv:BOOL</code> and in word units otherwise, and decode
+                the returned data according to <code>mcpv:type</code>.
+              </td>
+              <td>The Form MUST identify a readable device.</td>
+            </tr>
+            <tr>
+              <td><code>writeproperty</code></td>
+              <td>
+                Encode the supplied value according to <code>mcpv:type</code> and send it with a Batch Write request, in
+                bit units for <code>mcpv:BOOL</code> and in word units otherwise.
+              </td>
+              <td>The property MUST NOT be declared <code>readOnly: true</code>.</td>
+            </tr>
+            <tr>
+              <td><code>observeproperty</code></td>
+              <td>
+                Repeatedly read the value and notify the Consumer when a sample is available or its value changes,
+                according to implementation behavior.
+              </td>
+              <td>
+                <code>observable</code> SHOULD be <code>true</code>; <code>mcpv:pollingTime</code> controls the
+                requested interval.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The MC protocol has no push mechanism. An implementation realizes <code>observeproperty</code> by polling,
+          SHOULD use <code>mcpv:pollingTime</code> when supplied, and MAY enforce a minimum interval to protect the
+          controller and network.
+        </p>
+        <p>
+          The monitoring timer of a request limits how long the controller waits for the request destination, in units
+          of 250 milliseconds [[MC-PROTOCOL]]. When <code>mcpv:timeout</code> is given, an implementation SHOULD set the
+          monitoring timer to that time, rounded up to whole units.
+        </p>
+        <p>
+          In the 3E frame, a single Batch Read or Batch Write request in the Q/L format transfers at most 960 words or
+          7168 bits [[MC-PROTOCOL]]. An implementation MUST reject a Form whose value does not fit in a single request
+          rather than splitting it, because the parts of a split value would not be read or written consistently. An
+          implementation MAY combine the reads of several Forms of the same endpoint into a single Random Read request.
+        </p>
+        <p>
+          Writing a device while the controller is in RUN state requires that online change is enabled in its Ethernet
+          configuration. Otherwise the controller rejects the request, and the Consumer reports the end code as an
+          error.
+        </p>
+      </section>
+
+      <section id="service-names">
+        <h3>Service Names</h3>
+        <p>
+          A Form MAY name the MC protocol command that performs its operations with <code>mcpv:service</code>, in the
+          same way that <code>htv:methodName</code> names the HTTP method in the HTTP binding. When the term is absent,
+          a Consumer uses the default command for the operation given below.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Value</th>
+              <th>MC protocol command</th>
+              <th>Default for</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>BatchRead</code></td>
+              <td>Batch Read, command <code>0x0401</code></td>
+              <td><code>readproperty</code>, <code>observeproperty</code></td>
+            </tr>
+            <tr>
+              <td><code>BatchWrite</code></td>
+              <td>Batch Write, command <code>0x1401</code></td>
+              <td><code>writeproperty</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <code>BatchRead</code> MUST only be used with <code>readproperty</code> and <code>observeproperty</code>, and
+          <code>BatchWrite</code> only with <code>writeproperty</code>. A Form that names a command therefore carries
+          only the matching operations, and a property that is both readable and writable then uses one Form per
+          command, as in the HTTP binding. The subcommand, which selects bit or word units and the Q/L or iQ-R format,
+          is derived from <code>mcpv:type</code> and <code>mcpv:series</code> and is not named in Forms.
+        </p>
+        <pre class="example json" title="One Form per command">
+{
+  "forms": [
+    {
+      "href": "./D200:REAL",
+      "op": ["readproperty", "observeproperty"],
+      "contentType": "application/octet-stream",
+      "mcpv:type": "mcpv:REAL",
+      "mcpv:service": "BatchRead"
+    },
+    {
+      "href": "./D200:REAL",
+      "op": ["writeproperty"],
+      "contentType": "application/octet-stream",
+      "mcpv:type": "mcpv:REAL",
+      "mcpv:service": "BatchWrite"
+    }
+  ]
+}
+        </pre>
+      </section>
+
+      <section id="action-event-mappings">
+        <h3>Action and Event Mappings</h3>
+        <p>No default mapping is defined for:</p>
+        <ul>
+          <li><code>invokeaction</code>;</li>
+          <li><code>subscribeevent</code>;</li>
+          <li><code>unsubscribeevent</code>; or</li>
+          <li>WoT Event affordances.</li>
+        </ul>
+        <p>
+          A Thing Description conforming to this binding MUST NOT advertise those operations on an <code>mcp</code> Form
+          unless it also declares and documents an additional binding extension. The remote operation commands of the MC
+          protocol, such as Remote RUN and Remote STOP, are the natural basis for a future Action mapping.
+        </p>
+      </section>
+    </section>
+
+    <section id="payload-mapping">
+      <h2>Payload Mapping</h2>
+      <p>
+        Values are represented at the WoT Consumer boundary as the JSON value compatible with the Property's WoT Data
+        Schema. The binding implementation converts between that value and the MC protocol wire representation, applying
+        <a href="#value-conversion">Value Conversion</a> when it is declared.
+      </p>
+      <p>
+        A Consumer MUST use both the WoT Data Schema and the Form's <code>mcpv:type</code>. The WoT Data Schema
+        describes the application-facing value, while the Form term identifies the controller representation.
+      </p>
+      <p>
+        This version of the binding does not describe the layout of a structured data type in the controller devices. A
+        structured value is described by one Form per member, each addressing its own device, which is the access method
+        that both surveyed implementations support.
+      </p>
+
+      <section id="contenttype">
+        <h3>MC Protocol <code>contentType</code></h3>
+        <p>
+          The MC protocol transports device values only in the representation of the controller devices, as described in
+          <a href="#data-types">Data Types</a>. This holds for ASCII code as well, which carries the same words as
+          hexadecimal characters and is not a text representation of the value. Since there is no other option and to
+          avoid falling back to the
+          <a href="https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/#sec-default-values">default</a>
+          of <code>application/json</code>, <code>contentType</code> MUST always be set to
+          <code>application/octet-stream</code>.
+        </p>
+      </section>
+    </section>
+
+    <section id="security-considerations" class="informative">
+      <h2>Security Considerations</h2>
+      <p>
+        The MC protocol, as used by this binding, provides no authentication, no authorization, and no confidentiality.
+        A request carries no credential, and the payload travels in clear text over TCP. Any station that can reach the
+        port that is opened for the MC protocol can read every device of the controller and, when online change is
+        enabled, write it.
+      </p>
+      <p>
+        MELSEC controllers offer protection mechanisms outside the data exchange of this binding. The remote password
+        function locks the MC protocol port until a client unlocks it with a password, an IP filter can restrict the
+        stations that may connect, and the port is only opened, and only accepts writes in RUN state, when this is
+        configured in GX Works2 or GX Works3. The remote password is out of scope for this version of the binding; the
+        remaining mechanisms are configured in the engineering project, not in the Thing Description.
+      </p>
+      <p>
+        A Thing Description MUST accurately describe the security applied to the interaction endpoint. Because the
+        protocol itself carries no credential, a Thing Description for a plain MC protocol endpoint uses the
+        <code>nosec</code> security scheme. A binding implementation MUST NOT infer that <code>nosec</code> authorizes
+        access; controllers are expected to be operated on a protected network segment, and authorization remains a
+        deployment responsibility.
+      </p>
+    </section>
+
+    <section id="examples" class="informative">
+      <h2>Examples</h2>
+
+      <section id="example-data-register">
+        <h3>Data Register</h3>
+        <pre class="example json" title="iQ-R Thing Description">
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "mcpv": "https://www.w3.org/2026/wot/mcp"
+    }
+  ],
+  "id": "urn:example:mcp:press1",
+  "title": "Press 1",
+  "base": "mcp://192.168.3.39:5000/0,255/",
+  "mcpv:series": "iQ-R",
+  "mcpv:frame": "3E",
+  "mcpv:dataCode": "binary",
+  "securityDefinitions": {
+    "nosec_sc": {
+      "scheme": "nosec"
+    }
+  },
+  "security": ["nosec_sc"],
+  "properties": {
+    "Pressure": {
+      "title": "Pressure",
+      "type": "number",
+      "readOnly": false,
+      "observable": true,
+      "forms": [
+        {
+          "href": "./D200:REAL",
+          "op": ["readproperty", "observeproperty", "writeproperty"],
+          "contentType": "application/octet-stream",
+          "mcpv:type": "mcpv:REAL",
+          "mcpv:pollingTime": 1000,
+          "mcpv:timeout": 2000
+        }
+      ]
+    }
+  }
+}
+        </pre>
+      </section>
+
+      <section id="example-bit">
+        <h3>Read-only Input Bit</h3>
+        <pre class="example json" title="Input bit">
+{
+  "EmergencyStop": {
+    "type": "boolean",
+    "readOnly": true,
+    "observable": true,
+    "forms": [
+      {
+        "href": "./X1F:BOOL",
+        "op": ["readproperty", "observeproperty"],
+        "contentType": "application/octet-stream",
+        "mcpv:type": "mcpv:BOOL",
+        "mcpv:pollingTime": 500
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="example-explicit-terms">
+        <h3>Explicit Address Terms with Scaling</h3>
+        <pre class="example json" title="Explicit address terms">
+{
+  "TankTemperature": {
+    "type": "number",
+    "readOnly": true,
+    "observable": true,
+    "forms": [
+      {
+        "href": "TankTemperature",
+        "op": ["readproperty", "observeproperty"],
+        "contentType": "application/octet-stream",
+        "mcpv:type": "mcpv:INT",
+        "mcpv:device": "D",
+        "mcpv:deviceNumber": 1200,
+        "mcpv:scale": 0.1,
+        "mcpv:pollingTime": 5000
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="example-string">
+        <h3>String in Data Registers</h3>
+        <pre class="example json" title="String value">
+{
+  "BatchId": {
+    "type": "string",
+    "readOnly": true,
+    "forms": [
+      {
+        "href": "./D300:STRING(20)",
+        "op": ["readproperty"],
+        "contentType": "application/octet-stream",
+        "mcpv:type": "mcpv:STRING",
+        "mcpv:length": 20
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="example-iq-f">
+        <h3>iQ-F in ASCII Code</h3>
+        <pre class="example json" title="iQ-F Thing Description">
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "mcpv": "https://www.w3.org/2026/wot/mcp"
+    }
+  ],
+  "id": "urn:example:mcp:packaging",
+  "title": "Packaging Cell",
+  "base": "mcp://192.168.12.100:5010/",
+  "mcpv:series": "iQ-F",
+  "mcpv:dataCode": "ascii",
+  "securityDefinitions": {
+    "nosec_sc": {
+      "scheme": "nosec"
+    }
+  },
+  "security": ["nosec_sc"],
+  "properties": {
+    "DoorClosed": {
+      "title": "Door closed",
+      "type": "boolean",
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "./X17:BOOL",
+          "op": ["readproperty", "observeproperty"],
+          "contentType": "application/octet-stream",
+          "mcpv:type": "mcpv:BOOL",
+          "mcpv:pollingTime": 500
+        }
+      ]
+    },
+    "PartCount": {
+      "title": "Part count",
+      "type": "integer",
+      "minimum": 0,
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "./D500:UDINT",
+          "op": ["readproperty", "observeproperty"],
+          "contentType": "application/octet-stream",
+          "mcpv:type": "mcpv:UDINT",
+          "mcpv:pollingTime": 2000
+        }
+      ]
+    }
+  }
+}
+        </pre>
+      </section>
+    </section>
+
+    <section id="implementation-notes" class="informative">
+      <h2>Implementation Notes</h2>
+      <p>This binding was derived from two open-source implementations.</p>
+      <p>The Mitsubishi driver of the OPC Foundation UA Edge Translator [[UA-EDGETRANSLATOR-MCP]] currently:</p>
+      <ul>
+        <li>
+          uses the endpoint <code>mcp://{host}:{port}</code>, with a required port as in this binding, and always
+          addresses the connected controller with network <code>0</code>, station <code>255</code>, I/O number
+          <code>0x03FF</code>, and module station <code>0</code>, which are the defaults of this binding;
+        </li>
+        <li>
+          always uses the 3E frame in binary code and the Q/L format of the device commands, which are the defaults of
+          this binding;
+        </li>
+        <li>
+          describes a value with an <code>href</code> that gives the size of the value in bytes in its query component.
+          This binding derives the size from <code>mcpv:type</code> and <code>mcpv:length</code> instead, so that the
+          query component is not needed;
+        </li>
+        <li>
+          carries the data type in the unprefixed Form member <code>type</code>, with the values <code>xsd:float</code>,
+          <code>xsd:boolean</code>, <code>xsd:integer</code>, and <code>xsd:string</code>, which correspond to
+          <code>mcpv:REAL</code>, <code>mcpv:BOOL</code>, <code>mcpv:DINT</code>, and <code>mcpv:STRING</code> of this
+          binding;
+        </li>
+        <li>
+          carries the polling interval in the unprefixed Form member <code>pollingTime</code>, which corresponds to
+          <code>mcpv:pollingTime</code>, and realizes <code>observeproperty</code> by polling;
+        </li>
+        <li>
+          announces the binding URI <code>https://www.w3.org/2019/wot/mcp</code>, which differs from the provisional
+          namespace of this binding; and
+        </li>
+        <li>is marked as experimental.</li>
+      </ul>
+      <p>The SLMP driver of Apache PLC4X [[PLC4X-SLMP]] currently:</p>
+      <ul>
+        <li>
+          uses the connection string <code>slmp:tcp://{host}:{port}?{options}</code>, with
+          <code>monitoring-timer</code> and <code>request-timeout-ms</code> among the options, which this binding
+          expresses with <code>mcpv:timeout</code>;
+        </li>
+        <li>uses the 3E frame in binary code only;</li>
+        <li>
+          addresses values with the notation <code>{device}{device number}:{data type}</code> that this binding adopts
+          for <code>href</code>, with <code>WORD</code> as the default type, while this binding requires the type;
+        </li>
+        <li>
+          supports the word devices <code>D</code>, <code>W</code>, and <code>R</code> and the types <code>WORD</code>,
+          <code>INT</code>, <code>UINT</code>, <code>DINT</code>, <code>UDINT</code>, and <code>REAL</code>, with the
+          same word order as this binding;
+        </li>
+        <li>rejects requests of more than 960 words instead of splitting them, as this binding does;</li>
+        <li>supports reading ranges of devices, which this binding leaves out of scope; and</li>
+        <li>emulates subscriptions by polling, as this binding does.</li>
+      </ul>
+    </section>
+  </body>
+</html>

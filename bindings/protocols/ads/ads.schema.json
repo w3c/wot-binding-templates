@@ -1,0 +1,382 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "anyOf": [
+    {
+      "$ref": "https://www.w3.org/2022/wot/td-schema/v1.1"
+    }
+  ],
+  "definitions": {
+    "adsPrimitiveType": {
+      "type": "string",
+      "enum": [
+        "adsv:BOOL",
+        "adsv:BYTE",
+        "adsv:WORD",
+        "adsv:DWORD",
+        "adsv:LWORD",
+        "adsv:SINT",
+        "adsv:USINT",
+        "adsv:INT",
+        "adsv:UINT",
+        "adsv:DINT",
+        "adsv:UDINT",
+        "adsv:LINT",
+        "adsv:ULINT",
+        "adsv:REAL",
+        "adsv:LREAL",
+        "adsv:STRING",
+        "adsv:WSTRING",
+        "adsv:TIME",
+        "adsv:LTIME",
+        "adsv:TOD",
+        "adsv:DATE",
+        "adsv:DT"
+      ]
+    },
+    "adsForm": {
+      "type": "object",
+      "properties": {
+        "href": {
+          "type": "string",
+          "format": "uri-reference"
+        },
+        "contentType": {
+          "const": "application/octet-stream"
+        },
+        "op": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": ["readproperty", "writeproperty", "observeproperty", "unobserveproperty"]
+          }
+        },
+        "adsv:type": {
+          "$ref": "#/definitions/adsPrimitiveType"
+        },
+        "adsv:service": {
+          "type": "string",
+          "enum": ["Read", "Write", "AddDeviceNotification"]
+        },
+        "adsv:pollingTime": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adsv:timeout": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adsv:transmissionMode": {
+          "type": "string",
+          "enum": ["cyclic", "onChange"]
+        },
+        "adsv:cycleTime": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adsv:maxDelay": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "adsv:indexGroup": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "adsv:indexOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4294967295
+        },
+        "adsv:length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "adsv:scale": {
+          "type": "number",
+          "not": {
+            "const": 0
+          }
+        },
+        "adsv:offset": {
+          "type": "number"
+        }
+      },
+      "required": ["href", "op", "contentType", "adsv:type"],
+      "anyOf": [
+        {
+          "description": "Address-bearing href naming a symbol, with brackets percent-encoded.",
+          "properties": {
+            "href": {
+              "pattern": "(^|/)\\.?[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z_][A-Za-z0-9_]*|%5B-?[0-9]+%5D)*$"
+            }
+          }
+        },
+        {
+          "description": "Address-bearing href naming an index group and index offset.",
+          "properties": {
+            "href": {
+              "pattern": "(^|/)([0-9]+|0x[0-9A-Fa-f]+)/([0-9]+|0x[0-9A-Fa-f]+)$"
+            }
+          }
+        },
+        {
+          "description": "Complete explicit address tuple.",
+          "required": ["adsv:indexGroup", "adsv:indexOffset"]
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": ["adsv:indexGroup"]
+          },
+          "then": {
+            "required": ["adsv:indexOffset"]
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "unobserveproperty"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "observeproperty"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": ["adsv:transmissionMode"]
+              },
+              {
+                "required": ["adsv:cycleTime"]
+              },
+              {
+                "required": ["adsv:maxDelay"]
+              }
+            ]
+          },
+          "then": {
+            "required": ["adsv:service"],
+            "properties": {
+              "adsv:service": {
+                "const": "AddDeviceNotification"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["adsv:service"],
+            "properties": {
+              "adsv:service": {
+                "const": "Read"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["readproperty", "observeproperty", "unobserveproperty"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["adsv:service"],
+            "properties": {
+              "adsv:service": {
+                "const": "Write"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "const": "writeproperty"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["adsv:service"],
+            "properties": {
+              "adsv:service": {
+                "const": "AddDeviceNotification"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["observeproperty", "unobserveproperty"]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "absoluteAdsForm": {
+      "if": {
+        "required": ["href"],
+        "properties": {
+          "href": {
+            "type": "string",
+            "pattern": "^ads://"
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/definitions/adsForm"
+      }
+    },
+    "relativeForm": {
+      "if": {
+        "required": ["href"],
+        "properties": {
+          "href": {
+            "type": "string",
+            "not": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:"
+            }
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/definitions/adsForm"
+      }
+    },
+    "absoluteAdsAffordances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/absoluteAdsForm"
+            }
+          }
+        }
+      }
+    },
+    "relativeAffordances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/relativeForm"
+            }
+          }
+        }
+      }
+    },
+    "absoluteAdsForms": {
+      "properties": {
+        "forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/absoluteAdsForm"
+          }
+        },
+        "properties": {
+          "$ref": "#/definitions/absoluteAdsAffordances"
+        },
+        "actions": {
+          "$ref": "#/definitions/absoluteAdsAffordances"
+        },
+        "events": {
+          "$ref": "#/definitions/absoluteAdsAffordances"
+        }
+      }
+    },
+    "relativeForms": {
+      "properties": {
+        "forms": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/relativeForm"
+          }
+        },
+        "properties": {
+          "$ref": "#/definitions/relativeAffordances"
+        },
+        "actions": {
+          "$ref": "#/definitions/relativeAffordances"
+        },
+        "events": {
+          "$ref": "#/definitions/relativeAffordances"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "@context": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "required": ["adsv"],
+        "properties": {
+          "adsv": {
+            "type": "string",
+            "const": "https://www.w3.org/2026/wot/ads"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/definitions/absoluteAdsForms"
+    },
+    {
+      "if": {
+        "required": ["base"],
+        "properties": {
+          "base": {
+            "type": "string",
+            "pattern": "^ads://"
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "base": {
+                "pattern": "^ads://[^/:]+(:[0-9]+)?(/([0-9]{1,3}\\.){5}[0-9]{1,3}:[0-9]{1,5})?/$"
+              }
+            }
+          },
+          {
+            "$ref": "#/definitions/relativeForms"
+          }
+        ]
+      }
+    }
+  ]
+}

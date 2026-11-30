@@ -1357,49 +1357,36 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
       <p>The Beckhoff driver of the OPC Foundation UA Edge Translator [[UA-EDGETRANSLATOR-ADS]] currently:</p>
       <ul>
         <li>
-          uses the endpoint <code>ads://{source IPv4}:{target IPv4}:{AMS port}</code>, from which it derives both the
-          source and the target AMS Net ID by appending <code>.1.1</code> to the IPv4 addresses. This binding instead
-          carries the target AMS Net ID and AMS port in the path of the endpoint URI, because an authority with two
-          colons is not a valid URI authority [[RFC3986]] and because the source AMS Net ID describes the Consumer, see
-          <a href="#routing">AMS Routing</a>;
-        </li>
-        <li>uses the fixed AMS/TCP port 48898;</li>
-        <li>
-          describes a variable with an <code>href</code> of the form <code>{symbol name}?{size in bytes}</code>, such as
-          <code>MAIN.sine?4</code>, where the size of a whole array is that of all its elements, such as
-          <code>MAIN.values?20</code> for <code>ARRAY [0..9] OF INT</code>. This binding derives the size from
-          <code>adsv:type</code>, <code>adsv:length</code>, and <code>adsv:elementCount</code> instead, so that the
-          query component is not needed;
+          implements this binding, including all terms of the <code>adsv</code> vocabulary, all data types, arrays with
+          <code>adsv:elementCount</code>, index group and offset access, and observation with ADS device notifications,
+          and announces the binding URI <code>https://www.w3.org/2026/wot/ads</code>;
         </li>
         <li>
-          carries the data type, for an array the element type, in the unprefixed Form member <code>type</code>, with
-          the values <code>xsd:float</code>, <code>xsd:boolean</code>, <code>xsd:integer</code>, and
-          <code>xsd:string</code>, which it decodes as <code>adsv:REAL</code>, <code>adsv:BOOL</code>,
-          <code>adsv:INT</code> or <code>adsv:DINT</code> depending on the size, and <code>adsv:STRING</code> of this
-          binding, in little-endian byte order;
+          takes the source AMS Net ID from its configuration or, when none is configured, derives it from a local IPv4
+          address by appending <code>.1.1</code>, as described in <a href="#routing">AMS Routing</a>;
         </li>
         <li>
-          transfers whole one-dimensional arrays of these types, except strings, in one request, taking the element
-          count from <code>minItems</code> and <code>maxItems</code> of the data schema instead of from a Form term such
-          as <code>adsv:elementCount</code>, and rejects a write that does not supply every element;
+          still accepts Thing Descriptions in its earlier format, with the endpoint
+          <code>ads://{source IPv4}:{target IPv4}:{AMS port}</code>, an <code>href</code> of the form
+          <code>{symbol name}?{size in bytes}</code>, the data type in the unprefixed Form member
+          <code>type</code> (<code>xsd:float</code>, <code>xsd:boolean</code>, <code>xsd:integer</code>, or
+          <code>xsd:string</code>), and the polling interval in the unprefixed Form member <code>pollingTime</code>, and
+          maps such Forms onto this binding. That endpoint is not a valid URI authority [[RFC3986]], which is why this
+          binding carries the target AMS Net ID and AMS port in the path of the endpoint URI instead;
         </li>
         <li>
-          carries the polling interval in the unprefixed Form member <code>pollingTime</code>, which corresponds to
-          <code>adsv:pollingTime</code>, and realizes <code>observeproperty</code> by polling only;
+          realizes <code>observeproperty</code> by polling unless the Form names the
+          <code>AddDeviceNotification</code> service, and deletes device notifications when the property is no longer
+          observed or the connection is closed;
         </li>
         <li>
-          accesses a variable by symbol name through a symbol handle, as described in
-          <a href="#symbol-access">Symbol Access</a>;
+          serves a read of a property whose only Form operation is <code>writeproperty</code> from the value it last
+          wrote; and
         </li>
         <li>
-          announces the binding URI <code>https://www.w3.org/2019/wot/ads</code>, which differs from the provisional
-          namespace of this binding; and
-        </li>
-        <li>
-          ships a generator, UA-WoTGenerator, that creates a Thing Model from the symbols of a TwinCAT Module Class
-          (<code>.tmc</code>) file, using the bit size of each symbol for the size in the <code>href</code> and mapping
-          one-dimensional arrays to <code>array</code> properties, and can create a Thing Description from the uploaded
-          symbol table of a running PLC runtime with the same mapping, which this binding leaves out of scope.
+          ships a generator, UA-WoTGenerator, that creates a Thing Model following this binding from the symbols of a
+          TwinCAT Module Class (<code>.tmc</code>) file, and can create a Thing Description from the uploaded symbol
+          table of a running PLC runtime with the same mapping, which this binding leaves out of scope.
         </li>
       </ul>
       <p>The ADS driver of Apache PLC4X [[PLC4X-ADS]] currently:</p>

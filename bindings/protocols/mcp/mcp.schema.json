@@ -31,6 +31,113 @@
       "type": "string",
       "enum": ["D", "W", "R", "ZR", "SD", "SW", "TN", "SN", "CN", "Z"]
     },
+    "structureDefinition": {
+      "type": "object",
+      "properties": {
+        "mcpv:typeName": {
+          "type": "string",
+          "minLength": 1
+        },
+        "mcpv:wordSize": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 960
+        },
+        "mcpv:fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/fieldDefinition"
+          },
+          "minItems": 1
+        }
+      },
+      "required": ["mcpv:typeName", "mcpv:wordSize", "mcpv:fields"]
+    },
+    "fieldDefinition": {
+      "type": "object",
+      "properties": {
+        "mcpv:name": {
+          "type": "string",
+          "pattern": "^[^0-9\\s!-/:-@\\[-^`{-~][^\\s!-/:-@\\[-^`{-~]*$"
+        },
+        "mcpv:type": {
+          "$ref": "#/definitions/mcpPrimitiveType"
+        },
+        "mcpv:structureDefinition": {
+          "$ref": "#/definitions/structureDefinition"
+        },
+        "mcpv:wordOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 959
+        },
+        "mcpv:bitOffset": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 15
+        },
+        "mcpv:length": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "mcpv:elementCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7168
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": ["mcpv:name", "mcpv:wordOffset"],
+      "oneOf": [
+        {
+          "required": ["mcpv:type"],
+          "not": {
+            "required": ["mcpv:structureDefinition"]
+          }
+        },
+        {
+          "required": ["mcpv:structureDefinition"],
+          "not": {
+            "required": ["mcpv:type"]
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": ["mcpv:type"],
+            "properties": {
+              "mcpv:type": {
+                "enum": ["mcpv:STRING", "mcpv:WSTRING"]
+              }
+            }
+          },
+          "then": {
+            "required": ["mcpv:length"]
+          }
+        }
+      ],
+      "dependentSchemas": {
+        "mcpv:length": {
+          "required": ["mcpv:type"],
+          "properties": {
+            "mcpv:type": {
+              "enum": ["mcpv:STRING", "mcpv:WSTRING"]
+            }
+          }
+        },
+        "mcpv:bitOffset": {
+          "required": ["mcpv:type"],
+          "properties": {
+            "mcpv:type": {
+              "const": "mcpv:BOOL"
+            }
+          }
+        }
+      }
+    },
     "mcpForm": {
       "type": "object",
       "properties": {
@@ -50,6 +157,14 @@
         },
         "mcpv:type": {
           "$ref": "#/definitions/mcpPrimitiveType"
+        },
+        "mcpv:structureDefinition": {
+          "$ref": "#/definitions/structureDefinition"
+        },
+        "mcpv:elementCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 7168
         },
         "mcpv:service": {
           "type": "string",
@@ -92,7 +207,21 @@
           "type": "number"
         }
       },
-      "required": ["href", "op", "contentType", "mcpv:type"],
+      "required": ["href", "op", "contentType"],
+      "oneOf": [
+        {
+          "required": ["mcpv:type"],
+          "not": {
+            "required": ["mcpv:structureDefinition"]
+          }
+        },
+        {
+          "required": ["mcpv:structureDefinition"],
+          "not": {
+            "required": ["mcpv:type"]
+          }
+        }
+      ],
       "anyOf": [
         {
           "description": "Address-bearing href with a device in hexadecimal notation.",
@@ -107,6 +236,15 @@
           "properties": {
             "href": {
               "pattern": "(^|/)(M|L|F|V|SM|TS|TC|SS|SC|CS|CC|D|R|ZR|SD|TN|SN|CN|Z)[0-9]+:(BOOL|WORD|INT|UINT|DWORD|DINT|UDINT|REAL|LREAL|TIME|STRING(\\([1-9][0-9]*\\))?|WSTRING(\\([1-9][0-9]*\\))?)$"
+            }
+          }
+        },
+        {
+          "description": "Structure href naming the first device, without a data type.",
+          "required": ["mcpv:structureDefinition"],
+          "properties": {
+            "href": {
+              "pattern": "(^|/)((X|Y|B|W|SB|SW|DX|DY)[0-9A-Fa-f]+|(M|L|F|V|SM|TS|TC|SS|SC|CS|CC|D|R|ZR|SD|TN|SN|CN|Z)[0-9]+)$"
             }
           }
         },
@@ -147,6 +285,54 @@
             "properties": {
               "mcpv:device": {
                 "$ref": "#/definitions/mcpBitDevice"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["mcpv:structureDefinition"]
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["mcpv:length"]
+                },
+                {
+                  "required": ["mcpv:scale"]
+                },
+                {
+                  "required": ["mcpv:offset"]
+                }
+              ]
+            },
+            "properties": {
+              "href": {
+                "not": {
+                  "pattern": ":(BOOL|WORD|INT|UINT|DWORD|DINT|UDINT|REAL|LREAL|TIME|STRING(\\([1-9][0-9]*\\))?|WSTRING(\\([1-9][0-9]*\\))?)$"
+                }
+              }
+            }
+          }
+        },
+        {
+          "description": "A Form without mcpv:BOOL transfers at most 960 words, so it has at most 960 elements.",
+          "if": {
+            "required": ["mcpv:elementCount"],
+            "not": {
+              "properties": {
+                "mcpv:type": {
+                  "const": "mcpv:BOOL"
+                }
+              },
+              "required": ["mcpv:type"]
+            }
+          },
+          "then": {
+            "properties": {
+              "mcpv:elementCount": {
+                "maximum": 960
               }
             }
           }

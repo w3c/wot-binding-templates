@@ -138,7 +138,7 @@
         <li>ADS over UDP, including the broadcast search for devices and the remote creation of AMS routes;</li>
         <li>symbol table upload and browsing;</li>
         <li>sum commands that bundle several requests into one; and</li>
-        <li>reading ranges of array elements or whole structures with one Form.</li>
+        <li>reading ranges of array elements, multi-dimensional arrays, or whole structures with one Form.</li>
       </ul>
     </section>
 
@@ -392,8 +392,9 @@ number          = 1*DIGIT / "0x" 1*HEXDIG
         </table>
         <p>
           The address does not carry the data type, which is given by <code>adsv:type</code>. A Form addresses a single
-          value. Reading a range of array elements with one Form, such as <code>MAIN.g_arr[1..8]</code> in
-          [[PLC4X-ADS]], is out of scope for this version of the binding.
+          variable: an elementary value, a single array element, or a whole one-dimensional array, see
+          <a href="#arrays">Arrays</a>. Reading a range of array elements with one Form, such as
+          <code>MAIN.g_arr[1..8]</code> in [[PLC4X-ADS]], is out of scope for this version of the binding.
         </p>
         <pre class="example json" title="Relative Form target">
 {
@@ -619,6 +620,19 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
               </td>
             </tr>
             <tr>
+              <td><code>adsv:elementCount</code></td>
+              <td>
+                Number of elements of the one-dimensional array variable that the Form transfers as a whole, each of
+                <code>adsv:type</code>, see <a href="#arrays">Arrays</a>.
+              </td>
+              <td>optional, absent for a single value</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
               <td><code>adsv:scale</code></td>
               <td>
                 Factor applied to the device value to obtain the application-facing value, see
@@ -815,6 +829,83 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
 }
         </pre>
       </section>
+
+      <section id="arrays">
+        <h3>Arrays</h3>
+        <p>
+          A Form that addresses a single element of an array variable, with the subscript in the symbol name as in
+          <code>GVL.aValues%5B3%5D</code>, is decoded like a scalar of the element type. A Form transfers a whole
+          one-dimensional array in one request when it carries <code>adsv:elementCount</code>. The following rules
+          apply:
+        </p>
+        <ul>
+          <li>
+            The <code>href</code> addresses the array variable by its symbol name, such as <code>MAIN.aLevels</code>, or
+            the first element of the array by index group and index offset. The address grammar and the percent-encoding
+            rules apply unchanged.
+          </li>
+          <li>
+            <code>adsv:type</code> names the element type. <code>adsv:elementCount</code> MUST equal the number of
+            elements declared for the variable, which is <var>hi</var> &minus; <var>lo</var> + 1 for the declaration
+            <code>ARRAY [lo..hi] OF T</code>. The lower bound of the declaration does not affect the transfer.
+          </li>
+          <li>
+            The elements are transferred in one ADS request of <code>adsv:elementCount</code> times the size of
+            <code>adsv:type</code> bytes, in ascending index order and without padding, each in little-endian byte
+            order. This is how TwinCAT lays out an array of an elementary type. An implementation MAY compare this size
+            with the size that the symbol table reports for the variable and MUST reject the Form when the sizes differ.
+          </li>
+          <li>
+            The element types <code>adsv:STRING</code> and <code>adsv:WSTRING</code> MUST NOT be used with
+            <code>adsv:elementCount</code>. An <code>adsv:BOOL</code> element of an array occupies one byte, so a Form
+            with <code>adsv:elementCount</code> MUST NOT address the bit index groups <code>0x4021</code>,
+            <code>0xF021</code>, and <code>0xF031</code>.
+          </li>
+          <li><code>adsv:scale</code> and <code>adsv:offset</code> apply to each element.</li>
+          <li>
+            <code>readproperty</code> returns all elements. A <code>writeproperty</code> request MUST supply exactly
+            <code>adsv:elementCount</code> elements, and an implementation MUST reject a request with fewer or more
+            elements instead of writing part of the array.
+          </li>
+          <li>
+            A device notification for an array covers the whole array: its length is the size of the transfer, and each
+            notification reports all elements.
+          </li>
+        </ul>
+        <p>
+          The Property uses the WoT <code>array</code> data schema. Its <code>items</code> is the data schema that
+          <a href="#data-types">Data Types</a> recommends for the element type, and both <code>minItems</code> and
+          <code>maxItems</code> equal <code>adsv:elementCount</code>. These are the same rules, with the same term name,
+          as for whole array tags in the EtherNet/IP binding.
+        </p>
+        <pre class="example json" title="Whole array variable">
+{
+  "Levels": {
+    "type": "array",
+    "items": { "type": "integer", "minimum": -32768, "maximum": 32767 },
+    "minItems": 10,
+    "maxItems": 10,
+    "readOnly": true,
+    "observable": true,
+    "forms": [
+      {
+        "href": "MAIN.aLevels",
+        "op": ["readproperty", "observeproperty"],
+        "contentType": "application/octet-stream",
+        "adsv:type": "adsv:INT",
+        "adsv:elementCount": 10,
+        "adsv:pollingTime": 1000
+      }
+    ]
+  }
+}
+        </pre>
+        <p>
+          Multi-dimensional arrays, arrays of strings, and arrays of structures are not described by this version of the
+          binding. Their elements, and the members of their elements, can still be addressed one Form at a time by
+          symbol name, such as <code>GVL.aMotors%5B1%5D.nSpeed</code>.
+        </p>
+      </section>
     </section>
 
     <section id="operation-mappings">
@@ -835,15 +926,16 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
               <td><code>readproperty</code></td>
               <td>
                 Send an ADS Read request for the index group and index offset of the variable, or for its symbol handle,
-                with the size of <code>adsv:type</code>, and decode the returned bytes according to
-                <code>adsv:type</code>.
+                with the size of <code>adsv:type</code>, multiplied by <code>adsv:elementCount</code> for an array, and
+                decode the returned bytes according to <code>adsv:type</code>.
               </td>
               <td>The Form MUST identify a readable variable.</td>
             </tr>
             <tr>
               <td><code>writeproperty</code></td>
               <td>
-                Encode the supplied value according to <code>adsv:type</code> and send it with an ADS Write request.
+                Encode the supplied value, or every element of a supplied array, according to <code>adsv:type</code>
+                and send it with an ADS Write request.
               </td>
               <td>The property MUST NOT be declared <code>readOnly: true</code>.</td>
             </tr>
@@ -1027,7 +1119,8 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         This version of the binding does not describe the layout of a user-defined structure, whose packing depends on
         the target platform and on the <code>pack_mode</code> attribute of the PLC program. A structured value is
         described by one Form per member, each addressing the member by its symbol name, such as
-        <code>GVL.stMotor.nSpeed</code>, which is the access method that both surveyed implementations support.
+        <code>GVL.stMotor.nSpeed</code>, which is the access method that both surveyed implementations support. A
+        one-dimensional array of an elementary type is exchanged as a JSON array, see <a href="#arrays">Arrays</a>.
       </p>
 
       <section id="contenttype">
@@ -1178,6 +1271,35 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         </pre>
       </section>
 
+      <section id="example-array">
+        <h3>Writable Array Variable</h3>
+        <pre class="example json" title="Recipe of three REAL values">
+{
+  "Recipe": {
+    "type": "array",
+    "items": { "type": "number" },
+    "minItems": 3,
+    "maxItems": 3,
+    "readOnly": false,
+    "forms": [
+      {
+        "href": "GVL.aRecipe",
+        "op": ["readproperty", "writeproperty"],
+        "contentType": "application/octet-stream",
+        "adsv:type": "adsv:REAL",
+        "adsv:elementCount": 3
+      }
+    ]
+  }
+}
+        </pre>
+        <p>
+          For the declaration <code>aRecipe : ARRAY [1..3] OF REAL</code>, a <code>readproperty</code> reads 12 bytes
+          and returns a JSON array such as <code>[20.5, 0.75, 120]</code>, and a <code>writeproperty</code> request
+          writes all three elements in one ADS Write request.
+        </p>
+      </section>
+
       <section id="example-twincat2">
         <h3>TwinCAT 2 with Device Notifications</h3>
         <pre class="example json" title="TwinCAT 2 Thing Description">
@@ -1244,14 +1366,22 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         <li>uses the fixed AMS/TCP port 48898;</li>
         <li>
           describes a variable with an <code>href</code> of the form <code>{symbol name}?{size in bytes}</code>, such as
-          <code>MAIN.sine?4</code>. This binding derives the size from <code>adsv:type</code> and
-          <code>adsv:length</code> instead, so that the query component is not needed;
+          <code>MAIN.sine?4</code>, where the size of a whole array is that of all its elements, such as
+          <code>MAIN.values?20</code> for <code>ARRAY [0..9] OF INT</code>. This binding derives the size from
+          <code>adsv:type</code>, <code>adsv:length</code>, and <code>adsv:elementCount</code> instead, so that the
+          query component is not needed;
         </li>
         <li>
-          carries the data type in the unprefixed Form member <code>type</code>, with the values <code>xsd:float</code>,
-          <code>xsd:boolean</code>, <code>xsd:integer</code>, and <code>xsd:string</code>, which it decodes as
-          <code>adsv:REAL</code>, <code>adsv:BOOL</code>, <code>adsv:DINT</code>, and <code>adsv:STRING</code> of this
+          carries the data type, for an array the element type, in the unprefixed Form member <code>type</code>, with
+          the values <code>xsd:float</code>, <code>xsd:boolean</code>, <code>xsd:integer</code>, and
+          <code>xsd:string</code>, which it decodes as <code>adsv:REAL</code>, <code>adsv:BOOL</code>,
+          <code>adsv:INT</code> or <code>adsv:DINT</code> depending on the size, and <code>adsv:STRING</code> of this
           binding, in little-endian byte order;
+        </li>
+        <li>
+          transfers whole one-dimensional arrays of these types, except strings, in one request, taking the element
+          count from <code>minItems</code> and <code>maxItems</code> of the data schema instead of from a Form term such
+          as <code>adsv:elementCount</code>, and rejects a write that does not supply every element;
         </li>
         <li>
           carries the polling interval in the unprefixed Form member <code>pollingTime</code>, which corresponds to
@@ -1267,7 +1397,9 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         </li>
         <li>
           ships a generator, UA-WoTGenerator, that creates a Thing Model from the symbols of a TwinCAT Module Class
-          (<code>.tmc</code>) file, using the bit size of each symbol for the size in the <code>href</code>.
+          (<code>.tmc</code>) file, using the bit size of each symbol for the size in the <code>href</code> and mapping
+          one-dimensional arrays to <code>array</code> properties, and can create a Thing Description from the uploaded
+          symbol table of a running PLC runtime with the same mapping, which this binding leaves out of scope.
         </li>
       </ul>
       <p>The ADS driver of Apache PLC4X [[PLC4X-ADS]] currently:</p>

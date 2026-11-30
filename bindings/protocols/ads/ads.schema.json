@@ -91,6 +91,10 @@
           "type": "integer",
           "minimum": 1
         },
+        "adsv:elementCount": {
+          "type": "integer",
+          "minimum": 1
+        },
         "adsv:scale": {
           "type": "number",
           "not": {
@@ -131,6 +135,30 @@
           },
           "then": {
             "required": ["adsv:indexOffset"]
+          }
+        },
+        {
+          "if": {
+            "required": ["adsv:elementCount"]
+          },
+          "then": {
+            "properties": {
+              "adsv:type": {
+                "not": {
+                  "enum": ["adsv:STRING", "adsv:WSTRING"]
+                }
+              },
+              "adsv:indexGroup": {
+                "not": {
+                  "enum": [16417, 61473, 61489]
+                }
+              },
+              "href": {
+                "not": {
+                  "pattern": "(^|/)(0x4021|0x[Ff]021|0x[Ff]031|16417|61473|61489)/"
+                }
+              }
+            }
           }
         },
         {

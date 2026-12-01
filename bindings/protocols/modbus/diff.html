@@ -2,7 +2,7 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8" />
-    <meta name="generator" content="ReSpec 37.6.1" />
+    <meta name="generator" content="ReSpec 37.7.3" />
     <meta name="viewport" content="width=device-width, initial-scale=1, shrink-to-fit=no" />
     <style>
       span.example-title {
@@ -697,9 +697,9 @@
             "id": "pi-mbus-300"
           }
         },
-        "publishDate": "2026-11-27",
-        "publishISODate": "2026-11-27T00:00:00.000Z",
-        "generatedSubtitle": "W3C Editor's Draft 27 November 2026"
+        "publishDate": "2026-12-01",
+        "publishISODate": "2026-12-01T00:00:00.000Z",
+        "generatedSubtitle": "W3C Editor's Draft 01 December 2026"
       }
     </script>
     <link rel="stylesheet" href="https://www.w3.org/StyleSheets/TR/2021/W3C-ED" />
@@ -936,7 +936,7 @@
       <h1 id="title" class="title">Web of Things (WoT) Modbus Binding</h1>
       <p id="w3c-state">
         <a href="https://www.w3.org/standards/types#ED"> W3C Editor's Draft </a>
-        <time class="dt-published" datetime="2026-11-27"> 27 November 2026 </time>
+        <time class="dt-published" datetime="2026-12-01"> 01 December 2026 </time>
       </p>
       <details open="">
         <summary>More details about this document</summary>
@@ -1967,13 +1967,11 @@ tcp
                 <del class="diff-old">a single coil (i.e., boolean/bit access) value. Conventionally in </del>
                 <ins class="diff-chg">Coils (bit access). Reads </ins>
                 the
-                <ins class="diff-new"
+                <del class="diff-old">address range 00001-09999 </del>
+                <ins class="diff-chg"
                   >status of 1 to 2000 contiguous coils, starting at the given address. In the Modicon reference
-                  notation, coils are conventionally numbered 00001-09999, where reference 00001 corresponds to protocol
+                  notation, coils are conventionally numbered 00001-09999.
                 </ins>
-                address
-                <del class="diff-old">range 00001-09999 </del>
-                <ins class="diff-chg">0. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -2001,14 +1999,11 @@ tcp
                 <del class="diff-old">Conventionally in </del>
                 <ins class="diff-chg">Reads </ins>
                 the
-                <ins class="diff-new"
+                <del class="diff-old">address range 10001-19999 </del>
+                <ins class="diff-chg"
                   >status of 1 to 2000 contiguous discrete inputs, starting at the given address. In the Modicon
-                  reference notation, discrete inputs are conventionally numbered 10001-19999, where reference 10001
-                  corresponds to protocol
+                  reference notation, discrete inputs are conventionally numbered 10001-19999.
                 </ins>
-                address
-                <del class="diff-old">range 10001-19999 </del>
-                <ins class="diff-chg">0. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -2038,17 +2033,13 @@ tcp
                 <ins class="diff-chg">(16-bit </ins>
                 access).
                 <del class="diff-old">Conventionally in </del>
-                <ins class="diff-chg"
-                  >Reads the contents of 1 to 125 contiguous holding registers, starting at the given address. In
-                </ins>
+                <ins class="diff-chg">Reads </ins>
                 the
-                <ins class="diff-new"
-                  >Modicon reference notation, holding registers are conventionally numbered 40001-49999, where
-                  reference 40001 corresponds to protocol
+                <del class="diff-old">address range 40001-49999 </del>
+                <ins class="diff-chg"
+                  >contents of 1 to 125 contiguous holding registers, starting at the given address. In the Modicon
+                  reference notation, holding registers are conventionally numbered 40001-49999.
                 </ins>
-                address
-                <del class="diff-old">range 40001-49999 </del>
-                <ins class="diff-chg">0. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -2063,17 +2054,13 @@ tcp
                 <del class="diff-old">Multiple Physical </del>
                 Input Registers
                 <del class="diff-old">(16 bits). Conventionally in </del>
-                <ins class="diff-chg"
-                  >(16-bit access). Reads the contents of 1 to 125 contiguous input registers, starting at
-                </ins>
+                <ins class="diff-chg">(16-bit access). Reads </ins>
                 the
-                <ins class="diff-new"
-                  >given address. In the Modicon reference notation, input registers are conventionally numbered
-                  30001-39999, where reference 30001 corresponds to protocol
+                <del class="diff-old">address range 30001-39999 </del>
+                <ins class="diff-chg"
+                  >contents of 1 to 125 contiguous input registers, starting at the given address. In the Modicon
+                  reference notation, input registers are conventionally numbered 30001-39999.
                 </ins>
-                address
-                <del class="diff-old">range 30001-39999 </del>
-                <ins class="diff-chg">0. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -2090,17 +2077,12 @@ tcp
                 <del class="diff-old">(internal bits). Conventionally </del>
                 <ins class="diff-chg">(bit access). Sets each coil </ins>
                 in
-                <ins class="diff-new"
-                  >a sequence of 1 to 1968 contiguous coils to either ON or OFF, starting at the given address. In
-                </ins>
+                <ins class="diff-new">a sequence of 1 to 1968 contiguous coils to either ON or OFF, starting at </ins>
                 the
-                <ins class="diff-new"
-                  >Modicon reference notation, coils are conventionally numbered 00001-09999, where reference 00001
-                  corresponds to protocol
+                <del class="diff-old">address range 00001-09999 </del>
+                <ins class="diff-chg"
+                  >given address. In the Modicon reference notation, coils are conventionally numbered 00001-09999.
                 </ins>
-                address
-                <del class="diff-old">range 00001-09999 </del>
-                <ins class="diff-chg">0. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -2116,15 +2098,13 @@ tcp
                 <ins class="diff-chg">(16-bit access). Writes a block of 1 to 123 contiguous holding </ins>
                 registers,
                 <del class="diff-old">16 bit). Conventionally in </del>
-                <ins class="diff-chg">starting at the given address. In </ins>
+                <ins class="diff-chg">starting at </ins>
                 the
-                <ins class="diff-new"
-                  >Modicon reference notation, holding registers are conventionally numbered 40001-49999, where
-                  reference 40001 corresponds to protocol
+                <del class="diff-old">address range 40001-49999 </del>
+                <ins class="diff-chg"
+                  >given address. In the Modicon reference notation, holding registers are conventionally numbered
+                  40001-49999.
                 </ins>
-                address
-                <del class="diff-old">range 40001-49999 </del>
-                <ins class="diff-chg">0. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -2141,13 +2121,8 @@ tcp
                 <del class="diff-old">(internal bit). Conventionally in </del>
                 <ins class="diff-chg">(bit access). Sets a single coil to either ON or OFF. In </ins>
                 the
-                <ins class="diff-new"
-                  >Modicon reference notation, coils are conventionally numbered 00001-09999, where reference 00001
-                  corresponds to protocol
-                </ins>
-                address
-                <del class="diff-old">range 00001-09999 </del>
-                <ins class="diff-chg">0. </ins>
+                <del class="diff-old">address range 00001-09999 </del>
+                <ins class="diff-chg">Modicon reference notation, coils are conventionally numbered 00001-09999. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -2162,13 +2137,10 @@ tcp
                 <del class="diff-old">HoldingRegister (internal bits). Conventionally in </del>
                 <ins class="diff-chg">Holding Register (16-bit access). Writes a single holding register. In </ins>
                 the
-                <ins class="diff-new"
-                  >Modicon reference notation, holding registers are conventionally numbered 40001-49999, where
-                  reference 40001 corresponds to protocol
+                <del class="diff-old">address range 40001-49999 </del>
+                <ins class="diff-chg"
+                  >Modicon reference notation, holding registers are conventionally numbered 40001-49999.
                 </ins>
-                address
-                <del class="diff-old">range 40001-49999 </del>
-                <ins class="diff-chg">0. </ins>
               </td>
             </tr>
             <tr></tr>
@@ -3024,7 +2996,7 @@ quantity=1*DIGIT
       </a>
     </center>
     <div
-      data-netlify-deploy-id="6b09aaf25304363305b3cb8f"
+      data-netlify-deploy-id="6b0ec22f813c980324530035"
       data-netlify-site-id="6374ba5c-cfe8-470a-a88d-2de8cf805c37"
       data-vcs="github"
       style="
@@ -3041,7 +3013,7 @@ quantity=1*DIGIT
       <script async="" src="https://www.w3.org/.netlify/scripts/cdp"></script>
       <iframe
         allow="microphone; camera; clipboard-write; display-capture"
-        src="https://app.netlify.com/cdp/?deployID=6b09aaf25304363305b3cb8f&amp;siteID=6374ba5c-cfe8-470a-a88d-2de8cf805c37&amp;vcs=github"
+        src="https://app.netlify.com/cdp/?deployID=6b0ec22f813c980324530035&amp;siteID=6374ba5c-cfe8-470a-a88d-2de8cf805c37&amp;vcs=github"
         title="Netlify Drawer"
         style="
           height: 48px;

@@ -195,14 +195,6 @@
         <li>converts between the OPC DA <code>VARIANT</code> value and the WoT Data Schema as specified; and</li>
         <li>evaluates the OPC quality of every value it delivers.</li>
       </ol>
-      <p>
-        The <dfn>interoperable profile</dfn> of this binding is the subset of its URI components, vocabulary terms, and
-        behaviors that every conforming Consumer MUST support. A Thing Description that uses only the interoperable
-        profile therefore works with every conforming Consumer, while anything outside it, such as a binding extension,
-        is only understood by Consumers that implement that extension. Unless a section states otherwise, all URI
-        components, vocabulary terms, and operation mappings defined normatively in this document belong to the
-        interoperable profile.
-      </p>
     </section>
 
     <section id="opc-classic-background" class="informative">
@@ -392,23 +384,6 @@ Area%201%2FBoiler%2FPressure
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td><code>href</code></td>
-              <td>Item reference, resolved against <code>base</code> when relative.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#anyURI"><code>anyURI</code></a>
-              </td>
-            </tr>
-            <tr>
-              <td><code>op</code></td>
-              <td>WoT operations supported by the Form.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> or Array
-                of <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
-              </td>
-            </tr>
             <tr>
               <td><code>opcdav:type</code></td>
               <td>
@@ -625,59 +600,6 @@ Area%201%2FBoiler%2FPressure
         <p>Implementations MUST reject an unsupported type rather than silently decode it as another type.</p>
       </section>
 
-      <section id="cache-and-device-reads">
-        <h3>Cache and Device Reads</h3>
-        <p>
-          An OPC DA server keeps a cache of the values of the items it scans and can also read a value directly from the
-          underlying device. Device reads are accurate but put load on the device and the communication link. The term
-          <code>opcdav:maxAge</code> states how old a value returned by <code>readproperty</code> may be:
-        </p>
-        <ul>
-          <li>The value <code>0</code>, the default, requests a device read.</li>
-          <li>
-            A positive value allows the server to return its cached value when that value is not older than
-            <code>opcdav:maxAge</code> milliseconds, and requires a device read otherwise.
-          </li>
-          <li>
-            The value <code>4294967295</code> (<code>0xFFFFFFFF</code>) requests the cached value regardless of its age.
-          </li>
-        </ul>
-        <p>
-          These are the semantics of the <code>dwMaxAge</code> parameter of OPC DA 3.0 [[OPC-DA]], so a Consumer
-          connected to an OPC DA 3.0 server passes the value unchanged. How a Consumer realizes them on older servers is
-          described in <a href="#default-mappings">Default Mappings</a>.
-        </p>
-      </section>
-
-      <section id="subscriptions">
-        <h3>Subscriptions</h3>
-        <p>
-          OPC DA servers notify clients of value changes. A client adds items to an <em>OPC group</em>, and the server
-          scans the active items of an active group at the group's update rate and sends a data change notification for
-          every item whose value or quality has changed. The Form terms <code>opcdav:updateRate</code> and
-          <code>opcdav:deadband</code> describe the group used for <code>observeproperty</code>.
-        </p>
-        <p>
-          <code>opcdav:updateRate</code> is the requested update rate of the group in milliseconds. The value
-          <code>0</code> requests the fastest practical rate of the server. When the term is absent, the Consumer
-          chooses the rate. The server MAY revise the requested rate, in which case it returns
-          <code>OPC_S_UNSUPPORTEDRATE</code> and the revised rate. A Consumer MUST accept a revised rate and MAY warn
-          about it.
-        </p>
-        <p>
-          <code>opcdav:deadband</code> is a percent deadband. It applies only to items whose engineering unit type is
-          analog (<code>OPC_ANALOG</code>); for those items the server suppresses a notification when the value has
-          changed by less than the given percentage of the engineering unit range, that is, of the difference between
-          the item's high and low engineering unit limits. For other items the server ignores the deadband.
-        </p>
-        <p>
-          A Consumer MAY place the items of several Forms with the same <code>opcdav:updateRate</code> into one group.
-          When those Forms have different <code>opcdav:deadband</code> values, the Consumer MUST either use separate
-          groups or, on an OPC DA 3.0 server, set the deadband of each item with
-          <code>IOPCItemDeadbandMgt::SetItemDeadband</code>.
-        </p>
-      </section>
-
       <section id="item-properties">
         <h3>Item Properties</h3>
         <p>
@@ -834,7 +756,60 @@ Area%201%2FBoiler%2FPressure
         <p>
           Servers that implement only OPC DA 1.0a provide no <code>IOPCDataCallback</code> connection point. A Consumer
           MAY realize <code>observeproperty</code> for them with the OPC DA 1.0a <code>IDataObject</code> advise
-          mechanism or by polling, but this is not part of the [=interoperable profile=].
+          mechanism or by polling.
+        </p>
+      </section>
+
+      <section id="cache-and-device-reads">
+        <h3>Cache and Device Reads</h3>
+        <p>
+          An OPC DA server keeps a cache of the values of the items it scans and can also read a value directly from the
+          underlying device. Device reads are accurate but put load on the device and the communication link. The term
+          <code>opcdav:maxAge</code> states how old a value returned by <code>readproperty</code> may be:
+        </p>
+        <ul>
+          <li>The value <code>0</code>, the default, requests a device read.</li>
+          <li>
+            A positive value allows the server to return its cached value when that value is not older than
+            <code>opcdav:maxAge</code> milliseconds, and requires a device read otherwise.
+          </li>
+          <li>
+            The value <code>4294967295</code> (<code>0xFFFFFFFF</code>) requests the cached value regardless of its age.
+          </li>
+        </ul>
+        <p>
+          These are the semantics of the <code>dwMaxAge</code> parameter of OPC DA 3.0 [[OPC-DA]], so a Consumer
+          connected to an OPC DA 3.0 server passes the value unchanged. How a Consumer realizes them on older servers is
+          described in <a href="#default-mappings">Default Mappings</a>.
+        </p>
+      </section>
+
+      <section id="subscriptions">
+        <h3>Subscriptions</h3>
+        <p>
+          OPC DA servers notify clients of value changes. A client adds items to an <em>OPC group</em>, and the server
+          scans the active items of an active group at the group's update rate and sends a data change notification for
+          every item whose value or quality has changed. The Form terms <code>opcdav:updateRate</code> and
+          <code>opcdav:deadband</code> describe the group used for <code>observeproperty</code>.
+        </p>
+        <p>
+          <code>opcdav:updateRate</code> is the requested update rate of the group in milliseconds. The value
+          <code>0</code> requests the fastest practical rate of the server. When the term is absent, the Consumer
+          chooses the rate. The server MAY revise the requested rate, in which case it returns
+          <code>OPC_S_UNSUPPORTEDRATE</code> and the revised rate. A Consumer MUST accept a revised rate and MAY warn
+          about it.
+        </p>
+        <p>
+          <code>opcdav:deadband</code> is a percent deadband. It applies only to items whose engineering unit type is
+          analog (<code>OPC_ANALOG</code>); for those items the server suppresses a notification when the value has
+          changed by less than the given percentage of the engineering unit range, that is, of the difference between
+          the item's high and low engineering unit limits. For other items the server ignores the deadband.
+        </p>
+        <p>
+          A Consumer MAY place the items of several Forms with the same <code>opcdav:updateRate</code> into one group.
+          When those Forms have different <code>opcdav:deadband</code> values, the Consumer MUST either use separate
+          groups or, on an OPC DA 3.0 server, set the deadband of each item with
+          <code>IOPCItemDeadbandMgt::SetItemDeadband</code>.
         </p>
       </section>
 
@@ -939,9 +914,8 @@ Area%201%2FBoiler%2FPressure
           <li>WoT Event affordances.</li>
         </ul>
         <p>
-          A Thing Description conforming to the profile MUST NOT advertise those operations on an
-          <code>opcda</code> Form unless it also declares and documents an additional binding extension. Alarms and
-          events of OPC Classic servers are described with the
+          A Thing Description MUST NOT advertise those operations on an <code>opcda</code> Form unless it also declares
+          and documents an additional binding extension. Alarms and events of OPC Classic servers are described with the
           <a href="https://w3c.github.io/wot-binding-templates/bindings/protocols/opcae/">OPC A&amp;E Binding</a>.
         </p>
       </section>

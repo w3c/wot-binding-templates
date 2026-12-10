@@ -85,12 +85,15 @@
     <section id="abstract">
       <p>
         This Web of Things (WoT) protocol binding provides guidance for the Beckhoff Automation Device Specification
-        (ADS) protocol, covering TwinCAT 2 and TwinCAT 3 PLC runtimes and other ADS devices reached through the AMS
-        router.
+        (ADS) protocol, covering TwinCAT 2 and TwinCAT 3 PLC runtimes and other ADS devices reached through the
+        Automation Message Specification (AMS) router.
       </p>
       <p>The binding defines:</p>
       <ul>
-        <li>the <code>ads</code> URI scheme used to identify an ADS device, including its AMS Net ID and AMS port;</li>
+        <li>
+          the <code>ads</code> URI scheme used to identify the AMS router of an ADS device, and the terms that carry the
+          AMS Net ID and AMS port of the device;
+        </li>
         <li>the routing prerequisites a Consumer needs before it can address a variable;</li>
         <li>variable addressing in WoT Forms, both by symbol name and by index group and index offset;</li>
         <li>the ADS data types and their encoding;</li>
@@ -154,18 +157,13 @@
       <ol>
         <li>recognizes the <code>ads</code> URI scheme;</li>
         <li>resolves relative Form <code>href</code> values against the Thing Description <code>base</code> URI;</li>
-        <li>uses the AMS Net ID and AMS port of the endpoint URI to address the target device;</li>
+        <li>
+          uses <code>adsv:amsNetId</code> and <code>adsv:amsPort</code>, or their defaults, to address the target
+          device;
+        </li>
         <li>supports the operation mappings it advertises; and</li>
         <li>interprets the declared ADS data type correctly.</li>
       </ol>
-      <p>
-        The <dfn>interoperable profile</dfn> of this binding is the subset of its URI components, vocabulary terms, and
-        behaviors that every conforming Consumer MUST support. A Thing Description that uses only the interoperable
-        profile therefore works with every conforming Consumer, while anything outside it, such as a binding extension,
-        is only understood by Consumers that implement that extension. Unless a section states otherwise, all URI
-        components, vocabulary terms, and operation mappings defined normatively in this document belong to the
-        interoperable profile.
-      </p>
     </section>
 
     <section id="uri-scheme">
@@ -173,38 +171,66 @@
 
       <section id="endpoint-uri">
         <h3>Endpoint URI</h3>
-        <p>An ADS endpoint is identified by an <code>ads</code> URI:</p>
+        <p>An ADS endpoint is identified by an <code>ads</code> URI that names the AMS router of the target device:</p>
         <pre class="nohighlight">
-ads-URI    = "ads://" host [ ":" port ] [ "/" ams-net-id ":" ams-port ] [ "/" ]
-ams-net-id = dec-octet 5( "." dec-octet )
-ams-port   = 1*5DIGIT
+ads-URI = "ads://" host [ ":" port ] [ "/" ]
         </pre>
         <p>Where:</p>
         <ul>
           <li>
             <code>host</code> is an IPv4 address or a host name, such as <code>mydevice.local</code>, of the system that
-            runs the AMS router of the target device. IPv6 is not supported by the AMS router and MUST NOT be used;
+            runs the AMS router of the target device. IPv6 is not supported by the AMS router and MUST NOT be used; and
           </li>
           <li>
             <code>port</code> is optional; when omitted, an implementation uses the AMS/TCP port 48898 [[ADS-BASICS]].
-            Authors SHOULD omit it;
+            Authors SHOULD omit it.
+          </li>
+        </ul>
+        <p>
+          The URI identifies the transport endpoint only. The AMS Net ID and the AMS port of the target device are
+          routing information of the AMS layer behind that endpoint, not a resource of the host, so they are not encoded
+          in the URI but carried in vocabulary terms, see <a href="#target-device">Target Device</a>.
+        </p>
+        <p>
+          A Thing Description SHOULD place the endpoint in <code>base</code> and use relative addresses in individual
+          Forms.
+        </p>
+        <pre class="example json" title="Endpoint in base">
+{
+  "base": "ads://192.168.0.10/"
+}
+        </pre>
+      </section>
+
+      <section id="target-device">
+        <h3>Target Device</h3>
+        <p>
+          Behind an AMS router, an ADS device is identified by its AMS Net ID, and a component of that device, such as a
+          PLC runtime, by its AMS port. A Thing Description gives them with the following terms:
+        </p>
+        <ul>
+          <li>
+            <code>adsv:amsNetId</code> is the AMS Net ID of the target device, written as six decimal octets separated
+            by dots, such as <code>5.24.37.144.1.1</code>. When it is absent and <code>host</code> is an IPv4 address,
+            an implementation MUST assume the AMS Net ID formed by the four octets of that address followed by
+            <code>.1.1</code>, which is the TwinCAT default. When <code>host</code> is a host name, the term MUST be
+            given; and
           </li>
           <li>
-            <code>ams-net-id</code> is the AMS Net ID of the target device, and <code>dec-octet</code> is defined in
-            [[RFC3986]]. When it is omitted and <code>host</code> is an IPv4 address, an implementation MUST assume the
-            AMS Net ID formed by the four octets of that address followed by <code>.1.1</code>, which is the TwinCAT
-            default. When <code>host</code> is a host name, the AMS Net ID MUST be given;
-          </li>
-          <li>
-            <code>ams-port</code> is the AMS port of the target component, from 1 to 65535. When it is omitted, an
+            <code>adsv:amsPort</code> is the AMS port of the target component, from 1 to 65535. When it is absent, an
             implementation MUST assume <code>851</code>, the first PLC runtime of TwinCAT 3.
           </li>
         </ul>
         <p>
-          The AMS Net ID and the AMS port are part of the [=interoperable profile=], because their correct values differ
-          between TwinCAT versions and between systems: the AMS Net ID of a controller is freely configurable and only
-          defaults to its IP address, and a single controller can host several PLC runtimes on different AMS ports. A
-          Thing Description that omits them is not portable between Consumers.
+          Both terms MAY be given at the top level of the Thing Description, where they apply to every Form with the
+          <code>ads</code> scheme, and on an individual Form, where they take precedence for that Form. This lets one
+          Thing Description address several PLC runtimes behind the same AMS router.
+        </p>
+        <p>
+          The correct values of the AMS Net ID and the AMS port differ between TwinCAT versions and between systems: the
+          AMS Net ID of a controller is freely configurable and only defaults to its IP address, and a single controller
+          can host several PLC runtimes on different AMS ports. A Thing Description that omits them is not portable
+          between Consumers.
         </p>
         <table class="def">
           <thead>
@@ -232,37 +258,48 @@ ams-port   = 1*5DIGIT
           <thead>
             <tr>
               <th>Endpoint</th>
+              <th>Terms</th>
               <th>Meaning</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td><code>ads://192.168.0.10/</code></td>
+              <td>none</td>
               <td>PLC runtime 1 of TwinCAT 3 with the default AMS Net ID <code>192.168.0.10.1.1</code></td>
             </tr>
             <tr>
-              <td><code>ads://192.168.0.10/5.24.37.144.1.1:851</code></td>
+              <td><code>ads://192.168.0.10/</code></td>
+              <td><code>"adsv:amsNetId": "5.24.37.144.1.1"</code></td>
               <td>PLC runtime 1 of TwinCAT 3 on a controller with a configured AMS Net ID</td>
             </tr>
             <tr>
-              <td><code>ads://192.168.0.10/192.168.0.10.1.1:801</code></td>
-              <td>PLC runtime 1 of TwinCAT 2</td>
+              <td><code>ads://192.168.0.10/</code></td>
+              <td><code>"adsv:amsPort": 801</code></td>
+              <td>PLC runtime 1 of TwinCAT 2 with the default AMS Net ID</td>
             </tr>
           </tbody>
         </table>
-        <p>
-          A Thing Description SHOULD place the endpoint, including the AMS Net ID and AMS port, in <code>base</code> and
-          use relative addresses in individual Forms. Such a <code>base</code> MUST end with <code>/</code>; otherwise
-          reference resolution [[RFC3986]] replaces the AMS Net ID and AMS port with the address.
-        </p>
-        <p>
-          The first path segment of a resolved URI identifies the AMS Net ID and AMS port only when it matches
-          <code>ams-net-id ":" ams-port</code>; otherwise it is the first segment of the variable address. Because
-          neither a symbol name nor an index group matches that rule, the two cannot be confused.
-        </p>
-        <pre class="example json" title="Endpoint in base">
+        <pre class="example json" title="Target device at the top level, second PLC runtime on a Form">
 {
-  "base": "ads://192.168.0.10/5.24.37.144.1.1:851/"
+  "base": "ads://192.168.0.10/",
+  "adsv:amsNetId": "5.24.37.144.1.1",
+  "adsv:amsPort": 851,
+  "properties": {
+    "LineSpeed": {
+      "type": "number",
+      "readOnly": true,
+      "forms": [
+        {
+          "href": "MAIN.fLineSpeed",
+          "op": ["readproperty"],
+          "contentType": "application/octet-stream",
+          "adsv:type": "adsv:REAL",
+          "adsv:amsPort": 852
+        }
+      ]
+    }
+  }
 }
         </pre>
       </section>
@@ -276,8 +313,9 @@ ams-port   = 1*5DIGIT
         </p>
         <p>
           The source AMS Net ID and the source AMS port identify the Consumer, not the Thing. They are configuration of
-          the Consumer and MUST NOT be carried in the endpoint URI. When a Consumer has no configured source AMS Net ID,
-          it SHOULD use its own IPv4 address followed by <code>.1.1</code>, which is the convention that the surveyed
+          the Consumer and MUST NOT be carried in the Thing Description, where <code>adsv:amsNetId</code> and
+          <code>adsv:amsPort</code> always identify the target. When a Consumer has no configured source AMS Net ID, it
+          SHOULD use its own IPv4 address followed by <code>.1.1</code>, which is the convention that the surveyed
           implementations and the TwinCAT route dialogs follow.
         </p>
         <p class="note">
@@ -409,8 +447,8 @@ number          = 1*DIGIT / "0x" 1*HEXDIG
 }
         </pre>
         <p>
-          When the Thing Description contains <code>"base": "ads://192.168.0.10/192.168.0.10.1.1:851/"</code>, the
-          resolved target is <code>ads://192.168.0.10/192.168.0.10.1.1:851/MAIN.fTemperature</code>.
+          When the Thing Description contains <code>"base": "ads://192.168.0.10/"</code>, the resolved target is
+          <code>ads://192.168.0.10/MAIN.fTemperature</code>.
         </p>
       </section>
 
@@ -469,7 +507,7 @@ number          = 1*DIGIT / "0x" 1*HEXDIG
           not affected. An implementation MUST percent-decode the address of the resolved URI before it is used.
         </p>
         <pre class="example" title="Percent-encoded address">
-ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
+ads://192.168.0.10/GVL.aValues%5B3%5D
         </pre>
       </section>
     </section>
@@ -487,11 +525,11 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
       </pre>
       <p>The namespace URI is provisional. It does not imply that a vocabulary is published at that location.</p>
 
-      <section id="form-terms">
-        <h3>Form Terms</h3>
+      <section id="thing-terms">
+        <h3>Thing Terms</h3>
         <p>
-          All connection parameters of the target device are expressed in the endpoint URI, so this binding defines no
-          Thing-level terms.
+          The following terms MAY also be given on an individual Form, where they take precedence over the value at the
+          top level of the Thing Description, see <a href="#target-device">Target Device</a>.
         </p>
         <table class="def">
           <thead>
@@ -504,22 +542,43 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
           </thead>
           <tbody>
             <tr>
-              <td><code>href</code></td>
-              <td>Variable address, resolved against <code>base</code> when relative.</td>
-              <td>required</td>
+              <td><code>adsv:amsNetId</code></td>
+              <td>AMS Net ID of the target device.</td>
               <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#anyURI"><code>anyURI</code></a>
+                optional, default the IPv4 address of <code>host</code> followed by <code>.1.1</code>; required when
+                <code>host</code> is a host name
+              </td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, six decimal octets separated by dots
               </td>
             </tr>
             <tr>
-              <td><code>op</code></td>
-              <td>WoT operations supported by the Form.</td>
-              <td>required</td>
+              <td><code>adsv:amsPort</code></td>
+              <td>AMS port of the target component, such as a PLC runtime.</td>
+              <td>optional, default <code>851</code></td>
               <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> or Array
-                of <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedShort"
+                  ><code>unsignedShort</code></a
+                >, 1 to 65535
               </td>
             </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="form-terms">
+        <h3>Form Terms</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Vocabulary term</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
             <tr>
               <td><code>adsv:type</code></td>
               <td>ADS data type used to encode and decode the value.</td>
@@ -536,7 +595,7 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
                 <a href="#structures">Structures</a>.
               </td>
               <td>required unless <code>adsv:type</code> is present</td>
-              <td><a href="#structures">StructureDefinition</a></td>
+              <td><a href="#structure-definitions">StructureDefinition</a></td>
             </tr>
             <tr>
               <td><code>adsv:service</code></td>
@@ -816,6 +875,362 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
         <p>Implementations MUST reject an unsupported type rather than silently decode it as another type.</p>
       </section>
 
+      <section id="service-names">
+        <h3>Service Names</h3>
+        <p>
+          A Form MAY name the ADS service that performs its operations with <code>adsv:service</code>, in the same way
+          that <code>htv:methodName</code> names the HTTP method in the HTTP binding. When the term is absent, a
+          Consumer uses the default service for the operation given below.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Value</th>
+              <th>ADS service</th>
+              <th>Default for</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Read</code></td>
+              <td>ADS Read, command ID <code>0x0002</code></td>
+              <td><code>readproperty</code>, <code>observeproperty</code>, <code>unobserveproperty</code></td>
+            </tr>
+            <tr>
+              <td><code>Write</code></td>
+              <td>ADS Write, command ID <code>0x0003</code></td>
+              <td><code>writeproperty</code></td>
+            </tr>
+            <tr>
+              <td><code>AddDeviceNotification</code></td>
+              <td>
+                ADS Add Device Notification, command ID <code>0x0006</code>, and ADS Delete Device Notification, command
+                ID <code>0x0007</code>
+              </td>
+              <td>none</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <code>Read</code> MUST only be used with <code>readproperty</code>, <code>observeproperty</code>, and
+          <code>unobserveproperty</code>, <code>Write</code> only with <code>writeproperty</code>, and
+          <code>AddDeviceNotification</code> only with <code>observeproperty</code> and <code>unobserveproperty</code>.
+          A Form that names a service therefore carries only the matching operations, and a property that is both
+          readable and writable then uses one Form per service, as in the HTTP binding.
+        </p>
+        <p>
+          The ADS Read Write request, command ID <code>0x0009</code>, that an implementation uses to obtain a symbol
+          handle is part of <a href="#symbol-access">Symbol Access</a> and is not named in Forms.
+        </p>
+        <pre class="example json" title="One Form per service">
+{
+  "forms": [
+    {
+      "href": "MAIN.fSetpoint",
+      "op": ["readproperty"],
+      "contentType": "application/octet-stream",
+      "adsv:type": "adsv:LREAL",
+      "adsv:service": "Read"
+    },
+    {
+      "href": "MAIN.fSetpoint",
+      "op": ["writeproperty"],
+      "contentType": "application/octet-stream",
+      "adsv:type": "adsv:LREAL",
+      "adsv:service": "Write"
+    },
+    {
+      "href": "MAIN.fSetpoint",
+      "op": ["observeproperty", "unobserveproperty"],
+      "contentType": "application/octet-stream",
+      "adsv:type": "adsv:LREAL",
+      "adsv:service": "AddDeviceNotification",
+      "adsv:transmissionMode": "onChange"
+    }
+  ]
+}
+        </pre>
+      </section>
+
+      <section id="structure-definitions">
+        <h3>Structure Definitions</h3>
+        <p>
+          The value of <code>adsv:structureDefinition</code> describes the layout of a DUT and is an object with the
+          following members. How a Form uses it is described in <a href="#structures">Structures</a>.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>adsv:typeName</code></td>
+              <td>Name of the DUT as declared in the PLC program, such as <code>ST_Axis</code>.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:byteSize</code></td>
+              <td>
+                Size in bytes of one instance of the DUT, including padding. This is the size of the transfer and the
+                element stride of an array of the DUT.
+              </td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:fields</code></td>
+              <td>Field definitions, one per member of the DUT.</td>
+              <td>required</td>
+              <td>Array of at least one <a href="#structure-definitions">FieldDefinition</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Each field-definition object has the following members:</p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>adsv:name</code></td>
+              <td>Name of the member in the DUT.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, an IEC 61131-3 identifier
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:type</code></td>
+              <td>Elementary type of the member, see <a href="#data-types">Data Types</a>.</td>
+              <td>required for elementary members</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#data-types">Data Types</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:structureDefinition</code></td>
+              <td>Layout of a member that is itself a structure.</td>
+              <td>required for structure members</td>
+              <td><a href="#structure-definitions">StructureDefinition</a></td>
+            </tr>
+            <tr>
+              <td><code>adsv:byteOffset</code></td>
+              <td>
+                Offset of the member, or of its first element, from the start of the enclosing structure in bytes.
+              </td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:length</code></td>
+              <td>
+                Declared maximum number of characters of an <code>adsv:STRING</code> or
+                <code>adsv:WSTRING</code> member, with the same meaning as the Form term.
+              </td>
+              <td>optional, default 80 for strings</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>adsv:elementCount</code></td>
+              <td>
+                Number of elements of a one-dimensional array member, with the same meaning and restrictions as the Form
+                term, see <a href="#arrays">Arrays</a>.
+              </td>
+              <td>optional, absent for a single value</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>description</code></td>
+              <td>
+                Human-readable description of the member. This is the <code>description</code> term of the TD core
+                vocabulary [[WOT-THING-DESCRIPTION]] and is therefore not prefixed.
+              </td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <section id="operation-mappings">
+      <h2>Operation Mappings</h2>
+
+      <section id="default-mappings">
+        <h3>Default Mappings</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>WoT operation</th>
+              <th><code>adsv:service</code></th>
+              <th>ADS behavior</th>
+              <th>Requirements</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>readproperty</code></td>
+              <td><code>Read</code></td>
+              <td>
+                Send an ADS Read request for the index group and index offset of the variable, or for its symbol handle,
+                with the size of <code>adsv:type</code>, or the <code>adsv:byteSize</code> of
+                <code>adsv:structureDefinition</code>, multiplied by <code>adsv:elementCount</code> for an array, and
+                decode the returned bytes according to that term.
+              </td>
+              <td>The Form MUST identify a readable variable.</td>
+            </tr>
+            <tr>
+              <td><code>writeproperty</code></td>
+              <td><code>Write</code></td>
+              <td>
+                Encode the supplied value, or every element of a supplied array, according to <code>adsv:type</code> and
+                send it with an ADS Write request. For a structure, read the variable first, replace the supplied
+                members, and write the whole structure back, see <a href="#structured-values">Structured Values</a>.
+              </td>
+              <td>The property MUST NOT be declared <code>readOnly: true</code>.</td>
+            </tr>
+            <tr>
+              <td><code>observeproperty</code></td>
+              <td><code>Read</code> or <code>AddDeviceNotification</code></td>
+              <td>
+                Repeatedly read the variable with <code>Read</code>, or register a device notification with
+                <code>AddDeviceNotification</code>, and notify the Consumer when a sample is available or its value
+                changes.
+              </td>
+              <td>
+                <code>observable</code> SHOULD be <code>true</code>; <code>adsv:pollingTime</code> controls the
+                requested polling interval.
+              </td>
+            </tr>
+            <tr>
+              <td><code>unobserveproperty</code></td>
+              <td>The service of <code>observeproperty</code></td>
+              <td>Stop polling, or delete the device notification that <code>observeproperty</code> registered.</td>
+              <td>The Form MUST also carry <code>observeproperty</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The <code>adsv:service</code> column gives the default service of each operation when the Form does not name
+          one, see <a href="#service-names">Service Names</a>.
+        </p>
+        <p>
+          Unless the Form names the <code>AddDeviceNotification</code> service, an implementation realizes
+          <code>observeproperty</code> by polling, SHOULD use <code>adsv:pollingTime</code> when supplied, and MAY
+          enforce a minimum interval to protect the device and network.
+        </p>
+      </section>
+
+      <section id="device-notifications">
+        <h3>Device Notifications</h3>
+        <p>
+          ADS has a push mechanism that every TwinCAT PLC runtime supports: with ADS Add Device Notification, a client
+          asks the device to sample a variable and to send ADS Device Notification messages without further requests
+          [[ADS-BASICS]]. A Form that names the <code>AddDeviceNotification</code> service in
+          <code>adsv:service</code> requests this behavior for <code>observeproperty</code>. A Form MUST NOT carry
+          <code>adsv:transmissionMode</code>, <code>adsv:cycleTime</code>, or <code>adsv:maxDelay</code> unless it names
+          that service.
+        </p>
+        <ul>
+          <li>
+            <code>adsv:transmissionMode</code> selects whether the device sends a sample every
+            <code>adsv:cycleTime</code> (<code>cyclic</code>, <code>ADSTRANS_SERVERCYCLE</code>) or only when the value
+            has changed since the last sample (<code>onChange</code>, <code>ADSTRANS_SERVERONCHA</code>);
+          </li>
+          <li>
+            <code>adsv:cycleTime</code> is the interval at which the device checks the variable. The value
+            <code>0</code> means every cycle of the task that owns the variable; and
+          </li>
+          <li>
+            <code>adsv:maxDelay</code> is the longest time that the device may collect samples before it sends them.
+          </li>
+        </ul>
+        <p>
+          ADS expresses both times in units of 100 nanoseconds; an implementation MUST multiply the milliseconds of the
+          Form by 10000. An implementation MUST delete the notification with ADS Delete Device Notification on
+          <code>unobserveproperty</code> and when it closes the connection, because the device keeps the notification,
+          and the resources it uses, otherwise.
+        </p>
+        <pre class="example json" title="Observation with device notifications">
+{
+  "href": "MAIN.nCounter",
+  "op": ["observeproperty", "unobserveproperty"],
+  "contentType": "application/octet-stream",
+  "adsv:type": "adsv:UDINT",
+  "adsv:service": "AddDeviceNotification",
+  "adsv:transmissionMode": "onChange",
+  "adsv:cycleTime": 100,
+  "adsv:maxDelay": 500
+}
+        </pre>
+      </section>
+
+      <section id="action-event-mappings">
+        <h3>Action and Event Mappings</h3>
+        <p>No default mapping is defined for:</p>
+        <ul>
+          <li><code>invokeaction</code>;</li>
+          <li><code>subscribeevent</code>;</li>
+          <li><code>unsubscribeevent</code>; or</li>
+          <li>WoT Event affordances.</li>
+        </ul>
+        <p>
+          A Thing Description conforming to this binding MUST NOT advertise those operations on an <code>ads</code> Form
+          unless it also declares and documents an additional binding extension. Remote procedure calls of PLC methods
+          are the natural basis for a future Action mapping, and the TwinCAT EventLogger for a future Event mapping.
+        </p>
+      </section>
+    </section>
+
+    <section id="payload-mapping">
+      <h2>Payload Mapping</h2>
+      <p>
+        Values are represented at the WoT Consumer boundary as the JSON value compatible with the Property's WoT Data
+        Schema. The binding implementation converts between that value and the ADS wire representation, applying
+        <a href="#value-conversion">Value Conversion</a> when it is declared.
+      </p>
+      <p>
+        A Consumer MUST use both the WoT Data Schema and the Form's <code>adsv:type</code> or
+        <code>adsv:structureDefinition</code>. The WoT Data Schema describes the application-facing value, while the
+        Form term identifies the device representation. An implementation MAY compare the Form term with the type that
+        the symbol table reports for the variable and MUST reject the Form when the sizes differ.
+      </p>
+      <p>
+        A one-dimensional array is exchanged as a JSON array, see <a href="#arrays">Arrays</a>, and a structure as a
+        JSON object, see <a href="#structured-values">Structured Values</a>.
+      </p>
+
       <section id="value-conversion">
         <h3>Value Conversion</h3>
         <p>
@@ -927,132 +1342,9 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
           <code>TYPE ST_Name : STRUCT ... END_STRUCT END_TYPE</code> [[IEC61131-3]]. A Form transfers a whole structure
           variable in one request when it carries <code>adsv:structureDefinition</code> instead of
           <code>adsv:type</code>. A Form MUST carry exactly one of the two terms. This is the same term name, with the
-          same shape, as in the EtherNet/IP binding, so that one generator and one Consumer can serve both.
+          same shape, as in the EtherNet/IP binding, so that one generator and one Consumer can serve both. Its members
+          are defined in <a href="#structure-definitions">Structure Definitions</a>.
         </p>
-        <p><code>adsv:structureDefinition</code> has the following members:</p>
-        <table class="def">
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th>Description</th>
-              <th>Assignment</th>
-              <th>Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>adsv:typeName</code></td>
-              <td>Name of the DUT as declared in the PLC program, such as <code>ST_Axis</code>.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
-              </td>
-            </tr>
-            <tr>
-              <td><code>adsv:byteSize</code></td>
-              <td>
-                Size in bytes of one instance of the DUT, including padding. This is the size of the transfer and the
-                element stride of an array of the DUT.
-              </td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
-                  ><code>positiveInteger</code></a
-                >
-              </td>
-            </tr>
-            <tr>
-              <td><code>adsv:fields</code></td>
-              <td>Field definitions, one per member of the DUT.</td>
-              <td>required</td>
-              <td>Array of at least one <a href="#structures">FieldDefinition</a></td>
-            </tr>
-          </tbody>
-        </table>
-        <p>Each field-definition object has the following members:</p>
-        <table class="def">
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th>Description</th>
-              <th>Assignment</th>
-              <th>Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>adsv:name</code></td>
-              <td>Name of the member in the DUT.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
-                >, an IEC 61131-3 identifier
-              </td>
-            </tr>
-            <tr>
-              <td><code>adsv:type</code></td>
-              <td>Elementary type of the member, see <a href="#data-types">Data Types</a>.</td>
-              <td>required for elementary members</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
-                the values in <a href="#data-types">Data Types</a>)
-              </td>
-            </tr>
-            <tr>
-              <td><code>adsv:structureDefinition</code></td>
-              <td>Layout of a member that is itself a structure.</td>
-              <td>required for structure members</td>
-              <td><a href="#structures">StructureDefinition</a></td>
-            </tr>
-            <tr>
-              <td><code>adsv:byteOffset</code></td>
-              <td>
-                Offset of the member, or of its first element, from the start of the enclosing structure in bytes.
-              </td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
-              </td>
-            </tr>
-            <tr>
-              <td><code>adsv:length</code></td>
-              <td>
-                Declared maximum number of characters of an <code>adsv:STRING</code> or
-                <code>adsv:WSTRING</code> member, with the same meaning as the Form term.
-              </td>
-              <td>optional, default 80 for strings</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
-                  ><code>positiveInteger</code></a
-                >
-              </td>
-            </tr>
-            <tr>
-              <td><code>adsv:elementCount</code></td>
-              <td>
-                Number of elements of a one-dimensional array member, with the same meaning and restrictions as the Form
-                term, see <a href="#arrays">Arrays</a>.
-              </td>
-              <td>optional, absent for a single value</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
-                  ><code>positiveInteger</code></a
-                >
-              </td>
-            </tr>
-            <tr>
-              <td><code>description</code></td>
-              <td>
-                Human-readable description of the member. This is the <code>description</code> term of the TD core
-                vocabulary [[WOT-THING-DESCRIPTION]] and is therefore not prefixed.
-              </td>
-              <td>optional</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
         <p>The following rules apply, and a Consumer MUST reject a Form that breaks one of them:</p>
         <ul>
           <li>
@@ -1172,222 +1464,6 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
           </p>
         </section>
       </section>
-    </section>
-
-    <section id="operation-mappings">
-      <h2>Operation Mappings</h2>
-
-      <section id="default-mappings">
-        <h3>Default Mappings</h3>
-        <table class="def">
-          <thead>
-            <tr>
-              <th>WoT operation</th>
-              <th>ADS behavior</th>
-              <th>Requirements</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>readproperty</code></td>
-              <td>
-                Send an ADS Read request for the index group and index offset of the variable, or for its symbol handle,
-                with the size of <code>adsv:type</code>, or the <code>adsv:byteSize</code> of
-                <code>adsv:structureDefinition</code>, multiplied by <code>adsv:elementCount</code> for an array, and
-                decode the returned bytes according to that term.
-              </td>
-              <td>The Form MUST identify a readable variable.</td>
-            </tr>
-            <tr>
-              <td><code>writeproperty</code></td>
-              <td>
-                Encode the supplied value, or every element of a supplied array, according to <code>adsv:type</code> and
-                send it with an ADS Write request. For a structure, read the variable first, replace the supplied
-                members, and write the whole structure back, see <a href="#structured-values">Structured Values</a>.
-              </td>
-              <td>The property MUST NOT be declared <code>readOnly: true</code>.</td>
-            </tr>
-            <tr>
-              <td><code>observeproperty</code></td>
-              <td>
-                Repeatedly read the variable, or register a device notification, and notify the Consumer when a sample
-                is available or its value changes.
-              </td>
-              <td>
-                <code>observable</code> SHOULD be <code>true</code>; <code>adsv:pollingTime</code> controls the
-                requested polling interval.
-              </td>
-            </tr>
-            <tr>
-              <td><code>unobserveproperty</code></td>
-              <td>Stop polling, or delete the device notification that <code>observeproperty</code> registered.</td>
-              <td>The Form MUST also carry <code>observeproperty</code>.</td>
-            </tr>
-          </tbody>
-        </table>
-        <p>
-          Unless the Form names the <code>AddDeviceNotification</code> service, an implementation realizes
-          <code>observeproperty</code> by polling, SHOULD use <code>adsv:pollingTime</code> when supplied, and MAY
-          enforce a minimum interval to protect the device and network.
-        </p>
-      </section>
-
-      <section id="device-notifications">
-        <h3>Device Notifications</h3>
-        <p>
-          ADS has a push mechanism that every TwinCAT PLC runtime supports: with ADS Add Device Notification, a client
-          asks the device to sample a variable and to send ADS Device Notification messages without further requests
-          [[ADS-BASICS]]. A Form that names the <code>AddDeviceNotification</code> service in
-          <code>adsv:service</code> requests this behavior for <code>observeproperty</code>. A Form MUST NOT carry
-          <code>adsv:transmissionMode</code>, <code>adsv:cycleTime</code>, or <code>adsv:maxDelay</code> unless it names
-          that service.
-        </p>
-        <ul>
-          <li>
-            <code>adsv:transmissionMode</code> selects whether the device sends a sample every
-            <code>adsv:cycleTime</code> (<code>cyclic</code>, <code>ADSTRANS_SERVERCYCLE</code>) or only when the value
-            has changed since the last sample (<code>onChange</code>, <code>ADSTRANS_SERVERONCHA</code>);
-          </li>
-          <li>
-            <code>adsv:cycleTime</code> is the interval at which the device checks the variable. The value
-            <code>0</code> means every cycle of the task that owns the variable; and
-          </li>
-          <li>
-            <code>adsv:maxDelay</code> is the longest time that the device may collect samples before it sends them.
-          </li>
-        </ul>
-        <p>
-          ADS expresses both times in units of 100 nanoseconds; an implementation MUST multiply the milliseconds of the
-          Form by 10000. An implementation MUST delete the notification with ADS Delete Device Notification on
-          <code>unobserveproperty</code> and when it closes the connection, because the device keeps the notification,
-          and the resources it uses, otherwise.
-        </p>
-        <pre class="example json" title="Observation with device notifications">
-{
-  "href": "MAIN.nCounter",
-  "op": ["observeproperty", "unobserveproperty"],
-  "contentType": "application/octet-stream",
-  "adsv:type": "adsv:UDINT",
-  "adsv:service": "AddDeviceNotification",
-  "adsv:transmissionMode": "onChange",
-  "adsv:cycleTime": 100,
-  "adsv:maxDelay": 500
-}
-        </pre>
-      </section>
-
-      <section id="service-names">
-        <h3>Service Names</h3>
-        <p>
-          A Form MAY name the ADS service that performs its operations with <code>adsv:service</code>, in the same way
-          that <code>htv:methodName</code> names the HTTP method in the HTTP binding. When the term is absent, a
-          Consumer uses the default service for the operation given below.
-        </p>
-        <table class="def">
-          <thead>
-            <tr>
-              <th>Value</th>
-              <th>ADS service</th>
-              <th>Default for</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>Read</code></td>
-              <td>ADS Read, command ID <code>0x0002</code></td>
-              <td><code>readproperty</code>, <code>observeproperty</code>, <code>unobserveproperty</code></td>
-            </tr>
-            <tr>
-              <td><code>Write</code></td>
-              <td>ADS Write, command ID <code>0x0003</code></td>
-              <td><code>writeproperty</code></td>
-            </tr>
-            <tr>
-              <td><code>AddDeviceNotification</code></td>
-              <td>
-                ADS Add Device Notification, command ID <code>0x0006</code>, and ADS Delete Device Notification, command
-                ID <code>0x0007</code>
-              </td>
-              <td>none</td>
-            </tr>
-          </tbody>
-        </table>
-        <p>
-          <code>Read</code> MUST only be used with <code>readproperty</code>, <code>observeproperty</code>, and
-          <code>unobserveproperty</code>, <code>Write</code> only with <code>writeproperty</code>, and
-          <code>AddDeviceNotification</code> only with <code>observeproperty</code> and <code>unobserveproperty</code>.
-          A Form that names a service therefore carries only the matching operations, and a property that is both
-          readable and writable then uses one Form per service, as in the HTTP binding.
-        </p>
-        <p>
-          The ADS Read Write request, command ID <code>0x0009</code>, that an implementation uses to obtain a symbol
-          handle is part of <a href="#symbol-access">Symbol Access</a> and is not named in Forms.
-        </p>
-        <pre class="example json" title="One Form per service">
-{
-  "forms": [
-    {
-      "href": "MAIN.fSetpoint",
-      "op": ["readproperty"],
-      "contentType": "application/octet-stream",
-      "adsv:type": "adsv:LREAL",
-      "adsv:service": "Read"
-    },
-    {
-      "href": "MAIN.fSetpoint",
-      "op": ["writeproperty"],
-      "contentType": "application/octet-stream",
-      "adsv:type": "adsv:LREAL",
-      "adsv:service": "Write"
-    },
-    {
-      "href": "MAIN.fSetpoint",
-      "op": ["observeproperty", "unobserveproperty"],
-      "contentType": "application/octet-stream",
-      "adsv:type": "adsv:LREAL",
-      "adsv:service": "AddDeviceNotification",
-      "adsv:transmissionMode": "onChange"
-    }
-  ]
-}
-        </pre>
-      </section>
-
-      <section id="action-event-mappings">
-        <h3>Action and Event Mappings</h3>
-        <p>No default mapping is defined for:</p>
-        <ul>
-          <li><code>invokeaction</code>;</li>
-          <li><code>subscribeevent</code>;</li>
-          <li><code>unsubscribeevent</code>; or</li>
-          <li>WoT Event affordances.</li>
-        </ul>
-        <p>
-          A Thing Description conforming to this binding MUST NOT advertise those operations on an <code>ads</code> Form
-          unless it also declares and documents an additional binding extension. Remote procedure calls of PLC methods
-          are the natural basis for a future Action mapping, and the TwinCAT EventLogger for a future Event mapping.
-        </p>
-      </section>
-    </section>
-
-    <section id="payload-mapping">
-      <h2>Payload Mapping</h2>
-      <p>
-        Values are represented at the WoT Consumer boundary as the JSON value compatible with the Property's WoT Data
-        Schema. The binding implementation converts between that value and the ADS wire representation, applying
-        <a href="#value-conversion">Value Conversion</a> when it is declared.
-      </p>
-      <p>
-        A Consumer MUST use both the WoT Data Schema and the Form's <code>adsv:type</code> or
-        <code>adsv:structureDefinition</code>. The WoT Data Schema describes the application-facing value, while the
-        Form term identifies the device representation. An implementation MAY compare the Form term with the type that
-        the symbol table reports for the variable and MUST reject the Form when the sizes differ.
-      </p>
-      <p>
-        A one-dimensional array is exchanged as a JSON array, see <a href="#arrays">Arrays</a>, and a structure as a
-        JSON object, see <a href="#structured-values">Structured Values</a>.
-      </p>
-
       <section id="structured-values">
         <h3>Structured Values</h3>
         <p>
@@ -1479,7 +1555,9 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
   ],
   "id": "urn:example:ads:cx-257846",
   "title": "Beckhoff CX PLC",
-  "base": "ads://192.168.178.26/192.168.178.26.1.1:851/",
+  "base": "ads://192.168.178.26/",
+  "adsv:amsNetId": "192.168.178.26.1.1",
+  "adsv:amsPort": 851,
   "securityDefinitions": {
     "nosec_sc": {
       "scheme": "nosec"
@@ -1661,7 +1739,9 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
   ],
   "id": "urn:example:ads:conveyor",
   "title": "Conveyor",
-  "base": "ads://192.168.12.100/5.12.100.20.1.1:801/",
+  "base": "ads://192.168.12.100/",
+  "adsv:amsNetId": "5.12.100.20.1.1",
+  "adsv:amsPort": 801,
   "securityDefinitions": {
     "nosec_sc": {
       "scheme": "nosec"
@@ -1726,7 +1806,8 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
           <code>type</code> (<code>xsd:float</code>, <code>xsd:boolean</code>, <code>xsd:integer</code>, or
           <code>xsd:string</code>), and the polling interval in the unprefixed Form member <code>pollingTime</code>, and
           maps such Forms onto this binding. That endpoint is not a valid URI authority [[RFC3986]], which is why this
-          binding carries the target AMS Net ID and AMS port in the path of the endpoint URI instead;
+          binding carries the target AMS Net ID and AMS port in <code>adsv:amsNetId</code> and
+          <code>adsv:amsPort</code> instead;
         </li>
         <li>
           realizes <code>observeproperty</code> by polling unless the Form names the
@@ -1754,8 +1835,8 @@ ads://192.168.0.10/192.168.0.10.1.1:851/GVL.aValues%5B3%5D
           uses the connection string <code>ads:tcp://{host}[:{port}]?{options}</code>, with
           <code>target-ams-net-id</code>, <code>target-ams-port</code>, <code>source-ams-net-id</code>,
           <code>source-ams-port</code>, and <code>request-timeout-ms</code> among the options. The target options are
-          expressed in the endpoint URI of this binding, the timeout in <code>adsv:timeout</code>, and the source
-          options are left to the configuration of the Consumer;
+          expressed in <code>adsv:amsNetId</code> and <code>adsv:amsPort</code>, the timeout in
+          <code>adsv:timeout</code>, and the source options are left to the configuration of the Consumer;
         </li>
         <li>
           addresses variables by symbol name, which this binding adopts for <code>href</code>, and by

@@ -14,8 +14,8 @@
             companyURL: "https://www.microsoft.com"
           }
         ],
-        edDraftURI: "https://w3c.github.io/wot-binding-templates/bindings/protocols/mcp/",
-        shortName: "wot-mcp-binding",
+        edDraftURI: "https://w3c.github.io/wot-binding-templates/bindings/protocols/mc/",
+        shortName: "wot-mc-binding",
         github: "https://github.com/w3c/wot-binding-templates",
         localBiblio: {
           "WOT-BINDING-REGISTRY": {
@@ -36,7 +36,7 @@
             href: "https://plc4x.apache.org/plc4x/latest/users/protocols/slmp.html",
             publisher: "The Apache Software Foundation"
           },
-          "UA-EDGETRANSLATOR-MCP": {
+          "UA-EDGETRANSLATOR-MC": {
             title: "OPC Foundation UA Edge Translator, Mitsubishi MC protocol driver",
             href: "https://github.com/OPCFoundation/UA-EdgeTranslator/tree/main/ProtocolDrivers/Mitsubishi",
             publisher: "OPC Foundation"
@@ -66,7 +66,7 @@
             data: [
               {
                 value: "MC Protocol JSON Schema",
-                href: "mcp.schema.json"
+                href: "mc.schema.json"
               }
             ]
           }
@@ -85,7 +85,7 @@
       </p>
       <p>The binding defines:</p>
       <ul>
-        <li>the <code>mcp</code> URI scheme used to identify a controller, including network and station number;</li>
+        <li>the <code>mc</code> URI scheme used to identify a controller, including network and station number;</li>
         <li>the frame, data code, and routing parameters a Consumer needs before it can address a device;</li>
         <li>device addressing in WoT Forms, both as a GX Works-style device name and as explicit Form terms;</li>
         <li>the data types and their encoding in word and bit devices;</li>
@@ -101,7 +101,7 @@
         This initial version of the binding focuses exclusively on device data access, that is, reading and writing the
         bit and word devices of MELSEC controllers with the 3E and 4E frames of the MC protocol over TCP
         [[MC-PROTOCOL]]. It follows the two open implementations surveyed for it, the Mitsubishi driver of the OPC
-        Foundation UA Edge Translator [[UA-EDGETRANSLATOR-MCP]] and the SLMP driver of Apache PLC4X [[PLC4X-SLMP]].
+        Foundation UA Edge Translator [[UA-EDGETRANSLATOR-MC]] and the SLMP driver of Apache PLC4X [[PLC4X-SLMP]].
         Remote control of the controller, buffer memory of intelligent function modules, and serial communication are
         expected to be covered by future versions.
       </p>
@@ -111,8 +111,10 @@
       <h2>Introduction</h2>
       <p>
         The MC protocol is the protocol that external devices use to read and write the devices of Mitsubishi Electric
-        MELSEC controllers through a built-in Ethernet port or an Ethernet module [[MC-PROTOCOL]]. On Ethernet it is
-        also known as SLMP (SeamLess Message Protocol). A client addresses a value by naming a device, such as the data
+        MELSEC controllers through a built-in Ethernet port or an Ethernet module [[MC-PROTOCOL]]. The 3E and 4E frames
+        that this binding uses are also specified by the CC-Link Partner Association as SLMP (SeamLess Message
+        Protocol), and newer Mitsubishi Electric manuals use that name for the same protocol; it does not denote a
+        different variant for built-in ports or modules. A client addresses a value by naming a device, such as the data
         register <code>D</code> or the internal relay <code>M</code>, and a device number, together with the number of
         points to transfer, in either bit units or 16-bit word units.
       </p>
@@ -138,26 +140,18 @@
 
     <section id="conformance">
       <p>
-        A Thing Description conforms to this binding when all Forms using the <code>mcp</code> scheme follow the
+        A Thing Description conforms to this binding when all Forms using the <code>mc</code> scheme follow the
         normative requirements in this document.
       </p>
       <p>An implementation conforms to this binding when it:</p>
       <ol>
-        <li>recognizes the <code>mcp</code> URI scheme;</li>
+        <li>recognizes the <code>mc</code> URI scheme;</li>
         <li>resolves relative Form <code>href</code> values against the Thing Description <code>base</code> URI;</li>
         <li>uses the network and station number of the endpoint URI in every request;</li>
         <li>uses the frame and data code declared in the Thing Description;</li>
         <li>supports the operation mappings it advertises; and</li>
         <li>interprets the declared device and data type correctly.</li>
       </ol>
-      <p>
-        The <dfn>interoperable profile</dfn> of this binding is the subset of its URI components, vocabulary terms, and
-        behaviors that every conforming Consumer MUST support. A Thing Description that uses only the interoperable
-        profile therefore works with every conforming Consumer, while anything outside it, such as a binding extension,
-        is only understood by Consumers that implement that extension. Unless a section states otherwise, all URI
-        components, vocabulary terms, and operation mappings defined normatively in this document belong to the
-        interoperable profile.
-      </p>
     </section>
 
     <section id="uri-scheme">
@@ -165,9 +159,9 @@
 
       <section id="endpoint-uri">
         <h3>Endpoint URI</h3>
-        <p>An MC protocol endpoint is identified by an <code>mcp</code> URI:</p>
+        <p>An MC protocol endpoint is identified by an <code>mc</code> URI:</p>
         <pre class="nohighlight">
-mcp-URI = "mcp://" host ":" port [ "/" network "," station ] [ "/" ]
+mc-URI  = "mc://" host ":" port [ "/" network "," station ] [ "/" ]
 network = 1*3DIGIT
 station = 1*3DIGIT
         </pre>
@@ -189,9 +183,8 @@ station = 1*3DIGIT
           </li>
         </ul>
         <p>
-          Network and station number are part of the [=interoperable profile=], because a connected controller can relay
-          a request to another station of a CC-Link IE or MELSECNET network. In the request frame they are the network
-          number and the PC number [[MC-PROTOCOL]].
+          Network and station number allow a connected controller to relay a request to another station of a CC-Link IE
+          or MELSECNET network. In the request frame they are the network number and the PC number [[MC-PROTOCOL]].
         </p>
         <table class="def">
           <thead>
@@ -202,15 +195,15 @@ station = 1*3DIGIT
           </thead>
           <tbody>
             <tr>
-              <td><code>mcp://192.168.3.39:5000/</code></td>
+              <td><code>mc://192.168.3.39:5000/</code></td>
               <td>The connected controller, with the open port 5000</td>
             </tr>
             <tr>
-              <td><code>mcp://192.168.3.39:5000/0,255/</code></td>
+              <td><code>mc://192.168.3.39:5000/0,255/</code></td>
               <td>The same controller with explicit network and station number</td>
             </tr>
             <tr>
-              <td><code>mcp://192.168.3.39:5000/1,2/</code></td>
+              <td><code>mc://192.168.3.39:5000/1,2/</code></td>
               <td>Station 2 of network 1, reached through the connected controller</td>
             </tr>
           </tbody>
@@ -222,8 +215,8 @@ station = 1*3DIGIT
         </p>
         <pre class="example json" title="Endpoint in base">
 {
-  "base": "mcp://192.168.3.39:5000/0,255/",
-  "mcpv:series": "iQ-R"
+  "base": "mc://192.168.3.39:5000/0,255/",
+  "mcv:series": "iQ-R"
 }
         </pre>
       </section>
@@ -237,22 +230,22 @@ station = 1*3DIGIT
         </p>
         <ul>
           <li>
-            <code>mcpv:frame</code> selects the 3E frame (<code>3E</code>) or the 4E frame (<code>4E</code>), which adds
+            <code>mcv:frame</code> selects the 3E frame (<code>3E</code>) or the 4E frame (<code>4E</code>), which adds
             a serial number to match responses to requests. When absent, an implementation MUST use the 3E frame.
           </li>
           <li>
-            <code>mcpv:dataCode</code> selects binary code (<code>binary</code>) or ASCII code (<code>ascii</code>) and
+            <code>mcv:dataCode</code> selects binary code (<code>binary</code>) or ASCII code (<code>ascii</code>) and
             MUST match the <em>Communication Data Code</em> setting of the controller. When absent, an implementation
             MUST use binary code.
           </li>
           <li>
-            <code>mcpv:series</code> names the controller series, one of <code>iQ-R</code>, <code>iQ-L</code>,
+            <code>mcv:series</code> names the controller series, one of <code>iQ-R</code>, <code>iQ-L</code>,
             <code>iQ-F</code>, <code>Q</code>, <code>L</code>, or <code>QnA</code>. It determines the notation of the
             device numbers, see <a href="#devices">Devices</a>. When absent, an implementation MUST assume
             <code>Q</code>.
           </li>
           <li>
-            <code>mcpv:ioNumber</code> and <code>mcpv:moduleStation</code> are the request destination module I/O number
+            <code>mcv:ioNumber</code> and <code>mcv:moduleStation</code> are the request destination module I/O number
             and station number. When absent, an implementation MUST use <code>0x03FF</code> (<code>1023</code>), the
             connected CPU, and <code>0</code>. In a multiple CPU system, the CPU modules 1 to 4 are addressed with the
             I/O numbers <code>0x03E0</code> to <code>0x03E3</code>.
@@ -269,7 +262,7 @@ station = 1*3DIGIT
         <h3>Variable Address</h3>
         <p>The resolved Form target identifies one value in the controller devices:</p>
         <pre class="nohighlight">
-mcp-address-URI = mcp-URI "/" address
+mc-address-URI  = mc-URI "/" address
 address         = device device-number [ ":" data-type ]
 device          = "X" / "Y" / "M" / "L" / "F" / "V" / "B" / "SM" / "SB" / "DX" / "DY"
                 / "TS" / "TC" / "SS" / "SC" / "CS" / "CC"
@@ -340,22 +333,22 @@ data-type       = type-name [ "(" length ")" ]
   "href": "./D100:INT",
   "op": ["readproperty"],
   "contentType": "application/octet-stream",
-  "mcpv:type": "mcpv:INT"
+  "mcv:type": "mcv:INT"
 }
         </pre>
         <p>
-          When the Thing Description contains <code>"base": "mcp://192.168.3.39:5000/0,255/"</code>, the resolved target
-          is <code>mcp://192.168.3.39:5000/0,255/D100:INT</code>.
+          When the Thing Description contains <code>"base": "mc://192.168.3.39:5000/0,255/"</code>, the resolved target
+          is <code>mc://192.168.3.39:5000/0,255/D100:INT</code>.
         </p>
       </section>
 
       <section id="explicit-address-terms">
         <h3>Explicit Address Terms</h3>
         <p>
-          A Form MAY instead describe the device with the explicit terms <code>mcpv:device</code>,
-          <code>mcpv:deviceNumber</code>, and <code>mcpv:length</code>. This avoids parsing a Mitsubishi-specific string
+          A Form MAY instead describe the device with the explicit terms <code>mcv:device</code>,
+          <code>mcv:deviceNumber</code>, and <code>mcv:length</code>. This avoids parsing a Mitsubishi-specific string
           in Consumers that generate Thing Descriptions from an engineering export, and it is the shape that the device
-          commands of the protocol take. The value of <code>mcpv:deviceNumber</code> is the numeric value of the device
+          commands of the protocol take. The value of <code>mcv:deviceNumber</code> is the numeric value of the device
           number regardless of its notation, so input <code>X1F</code> of a Q series controller has the device number
           <code>31</code>.
         </p>
@@ -369,9 +362,9 @@ data-type       = type-name [ "(" length ")" ]
   "href": "TankLevel",
   "op": ["readproperty"],
   "contentType": "application/octet-stream",
-  "mcpv:type": "mcpv:INT",
-  "mcpv:device": "D",
-  "mcpv:deviceNumber": 100
+  "mcv:type": "mcv:INT",
+  "mcv:device": "D",
+  "mcv:deviceNumber": 100
 }
         </pre>
       </section>
@@ -380,12 +373,12 @@ data-type       = type-name [ "(" length ")" ]
     <section id="vocabulary">
       <h2>MC Protocol Vocabulary</h2>
       <p>
-        The examples use the prefix <code>mcpv</code> for the provisional namespace. The prefix intentionally differs
-        from the <code>mcp</code> URI scheme name so that vocabulary terms are not confused with the scheme.
+        The examples use the prefix <code>mcv</code> for the provisional namespace. The prefix intentionally differs
+        from the <code>mc</code> URI scheme name so that vocabulary terms are not confused with the scheme.
       </p>
       <pre class="example json" title="Vocabulary prefix">
 {
-  "mcpv": "https://www.w3.org/2026/wot/mcp"
+  "mcv": "https://www.w3.org/2026/wot/mc"
 }
       </pre>
       <p>The namespace URI is provisional. It does not imply that a vocabulary is published at that location.</p>
@@ -403,7 +396,7 @@ data-type       = type-name [ "(" length ")" ]
           </thead>
           <tbody>
             <tr>
-              <td><code>mcpv:series</code></td>
+              <td><code>mcv:series</code></td>
               <td>Controller series, see <a href="#connection-parameters">Connection Parameters</a>.</td>
               <td>optional, default <code>Q</code></td>
               <td>
@@ -413,7 +406,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:frame</code></td>
+              <td><code>mcv:frame</code></td>
               <td>Message frame, see <a href="#connection-parameters">Connection Parameters</a>.</td>
               <td>optional, default <code>3E</code></td>
               <td>
@@ -422,7 +415,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:dataCode</code></td>
+              <td><code>mcv:dataCode</code></td>
               <td>Communication data code, see <a href="#connection-parameters">Connection Parameters</a>.</td>
               <td>optional, default <code>binary</code></td>
               <td>
@@ -431,7 +424,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:ioNumber</code></td>
+              <td><code>mcv:ioNumber</code></td>
               <td>Request destination module I/O number.</td>
               <td>optional, default <code>1023</code> (<code>0x03FF</code>)</td>
               <td>
@@ -441,7 +434,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:moduleStation</code></td>
+              <td><code>mcv:moduleStation</code></td>
               <td>Request destination module station number, used in multidrop connections.</td>
               <td>optional, default <code>0</code></td>
               <td>
@@ -467,39 +460,22 @@ data-type       = type-name [ "(" length ")" ]
           </thead>
           <tbody>
             <tr>
-              <td><code>href</code></td>
-              <td>Device address, resolved against <code>base</code> when relative.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#anyURI"><code>anyURI</code></a>
-              </td>
-            </tr>
-            <tr>
-              <td><code>op</code></td>
-              <td>WoT operations supported by the Form.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> or Array
-                of <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:type</code></td>
+              <td><code>mcv:type</code></td>
               <td>Data type used to encode and decode the value, or each element of an <a href="#arrays">array</a>.</td>
-              <td>required unless <code>mcpv:structureDefinition</code> is present</td>
+              <td>required unless <code>mcv:structureDefinition</code> is present</td>
               <td>
                 <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
                 the values in <a href="#data-types">Data Types</a>)
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:structureDefinition</code></td>
+              <td><code>mcv:structureDefinition</code></td>
               <td>Layout of a structure value in the devices, see <a href="#structures">Structures</a>.</td>
-              <td>required unless <code>mcpv:type</code> is present</td>
-              <td><a href="#structures">StructureDefinition</a></td>
+              <td>required unless <code>mcv:type</code> is present</td>
+              <td><a href="#structure-definitions">StructureDefinition</a></td>
             </tr>
             <tr>
-              <td><code>mcpv:elementCount</code></td>
+              <td><code>mcv:elementCount</code></td>
               <td>
                 Number of elements of a one-dimensional array transferred as a whole, see <a href="#arrays">Arrays</a>.
               </td>
@@ -511,7 +487,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:service</code></td>
+              <td><code>mcv:service</code></td>
               <td>
                 Name of the MC protocol command used to perform the operations of the Form, analogous to
                 <code>htv:methodName</code> in the HTTP binding, see <a href="#service-names">Service Names</a>.
@@ -523,7 +499,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:pollingTime</code></td>
+              <td><code>mcv:pollingTime</code></td>
               <td>Requested polling interval for <code>observeproperty</code>, in milliseconds.</td>
               <td>optional</td>
               <td>
@@ -531,7 +507,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:timeout</code></td>
+              <td><code>mcv:timeout</code></td>
               <td>Maximum time to wait for the controller response, in milliseconds.</td>
               <td>optional</td>
               <td>
@@ -539,7 +515,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:device</code></td>
+              <td><code>mcv:device</code></td>
               <td>Device, see <a href="#devices">Devices</a>.</td>
               <td>optional</td>
               <td>
@@ -548,16 +524,16 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:deviceNumber</code></td>
+              <td><code>mcv:deviceNumber</code></td>
               <td>Numeric value of the first device number of the value.</td>
-              <td>required when <code>mcpv:device</code> is present</td>
+              <td>required when <code>mcv:device</code> is present</td>
               <td>
                 <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:length</code></td>
-              <td>Length of a <code>mcpv:STRING</code> or <code>mcpv:WSTRING</code> value, in characters.</td>
+              <td><code>mcv:length</code></td>
+              <td>Length of a <code>mcv:STRING</code> or <code>mcv:WSTRING</code> value, in characters.</td>
               <td>required for strings addressed with the explicit terms</td>
               <td>
                 <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
@@ -566,7 +542,7 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:scale</code></td>
+              <td><code>mcv:scale</code></td>
               <td>
                 Factor applied to the controller value to obtain the application-facing value, see
                 <a href="#value-conversion">Value Conversion</a>.
@@ -578,9 +554,9 @@ data-type       = type-name [ "(" length ")" ]
               </td>
             </tr>
             <tr>
-              <td><code>mcpv:offset</code></td>
+              <td><code>mcv:offset</code></td>
               <td>
-                Summand applied after <code>mcpv:scale</code>, see <a href="#value-conversion">Value Conversion</a>.
+                Summand applied after <code>mcv:scale</code>, see <a href="#value-conversion">Value Conversion</a>.
               </td>
               <td>optional, default <code>0</code></td>
               <td>
@@ -782,7 +758,7 @@ data-type       = type-name [ "(" length ")" ]
         <p>
           An implementation MUST reject an address whose device it does not support rather than accessing a different
           device, and MUST reject a device number that is not valid in the notation of the device for the declared
-          <code>mcpv:series</code>.
+          <code>mcv:series</code>.
         </p>
       </section>
 
@@ -802,62 +778,62 @@ data-type       = type-name [ "(" length ")" ]
           </thead>
           <tbody>
             <tr>
-              <td><code>mcpv:BOOL</code></td>
+              <td><code>mcv:BOOL</code></td>
               <td>1 bit, bit devices only</td>
               <td><code>boolean</code></td>
             </tr>
             <tr>
-              <td><code>mcpv:WORD</code></td>
+              <td><code>mcv:WORD</code></td>
               <td>1 word</td>
               <td><code>integer</code>, minimum 0, maximum 65535</td>
             </tr>
             <tr>
-              <td><code>mcpv:INT</code></td>
+              <td><code>mcv:INT</code></td>
               <td>1 word</td>
               <td><code>integer</code>, minimum -32768, maximum 32767</td>
             </tr>
             <tr>
-              <td><code>mcpv:UINT</code></td>
+              <td><code>mcv:UINT</code></td>
               <td>1 word</td>
               <td><code>integer</code>, minimum 0, maximum 65535</td>
             </tr>
             <tr>
-              <td><code>mcpv:DWORD</code></td>
+              <td><code>mcv:DWORD</code></td>
               <td>2 words</td>
               <td><code>integer</code>, minimum 0</td>
             </tr>
             <tr>
-              <td><code>mcpv:DINT</code></td>
+              <td><code>mcv:DINT</code></td>
               <td>2 words</td>
               <td><code>integer</code>, minimum -2147483648, maximum 2147483647</td>
             </tr>
             <tr>
-              <td><code>mcpv:UDINT</code></td>
+              <td><code>mcv:UDINT</code></td>
               <td>2 words</td>
               <td><code>integer</code>, minimum 0</td>
             </tr>
             <tr>
-              <td><code>mcpv:REAL</code></td>
+              <td><code>mcv:REAL</code></td>
               <td>2 words, IEEE 754 single precision</td>
               <td><code>number</code></td>
             </tr>
             <tr>
-              <td><code>mcpv:LREAL</code></td>
+              <td><code>mcv:LREAL</code></td>
               <td>4 words, IEEE 754 double precision</td>
               <td><code>number</code></td>
             </tr>
             <tr>
-              <td><code>mcpv:STRING</code></td>
+              <td><code>mcv:STRING</code></td>
               <td>Declared length plus 1 bytes, rounded up to whole words</td>
               <td><code>string</code></td>
             </tr>
             <tr>
-              <td><code>mcpv:WSTRING</code></td>
+              <td><code>mcv:WSTRING</code></td>
               <td>Declared length plus 1 words, UTF-16</td>
               <td><code>string</code></td>
             </tr>
             <tr>
-              <td><code>mcpv:TIME</code></td>
+              <td><code>mcv:TIME</code></td>
               <td>2 words, signed milliseconds</td>
               <td><code>string</code>, ISO 8601 duration</td>
             </tr>
@@ -870,444 +846,25 @@ data-type       = type-name [ "(" length ")" ]
           hexadecimal characters, most significant first; an implementation converts to and from the same values.
         </p>
         <p>
-          A <code>mcpv:BOOL</code> value MUST be addressed in a bit device and is read and written in bit units, so that
+          A <code>mcv:BOOL</code> value MUST be addressed in a bit device and is read and written in bit units, so that
           neighboring bits are not affected. Any other type in a bit device is read and written in word units, where one
           word holds 16 consecutive bits and the bit with the lowest device number is the least significant bit, so
           <code>M0:WORD</code> holds the relays <code>M0</code> to <code>M15</code>.
         </p>
         <p>
-          A <code>mcpv:STRING</code> value holds two characters per word, the first character in the low byte, and is
+          A <code>mcv:STRING</code> value holds two characters per word, the first character in the low byte, and is
           terminated by a zero byte when it is shorter than the declared length. An implementation MUST decode the
           characters up to the first zero byte, MUST NOT write more characters than the declared length, and MUST
           terminate a shorter value with a zero byte. The characters are ASCII, or Shift_JIS where the controller
-          program uses it. A <code>mcpv:WSTRING</code> value uses the same layout with one UTF-16 character per word.
+          program uses it. A <code>mcv:WSTRING</code> value uses the same layout with one UTF-16 character per word.
         </p>
         <p>Implementations MUST reject an unsupported type rather than silently decode it as another type.</p>
-      </section>
-
-      <section id="value-conversion">
-        <h3>Value Conversion</h3>
-        <p>
-          MELSEC programs frequently keep scaled integers, for example a temperature in tenths of a degree in an
-          <code>mcpv:INT</code> data register, or the digital output value of an analog input module between 0 and
-          32000. A Form MAY therefore carry <code>mcpv:scale</code> and <code>mcpv:offset</code>. The value of
-          <code>mcpv:scale</code> MUST NOT be zero, because a zero factor loses the raw value on reads and makes the
-          inverse conversion on writes undefined; a Consumer MUST reject a Form with a zero <code>mcpv:scale</code>.
-        </p>
-        <p>
-          When reading, a Consumer computes the application-facing value as
-          <code>value = raw &times; mcpv:scale + mcpv:offset</code>, and when writing it applies the inverse,
-          <code>raw = (value &minus; mcpv:offset) / mcpv:scale</code>, rounding to the nearest representable value of
-          the declared <code>mcpv:type</code>. These are the same two terms, with the same semantics, as in the Modbus,
-          EtherNet/IP, and S7Comm bindings, so that an author learns one rule for all of them. For an
-          <a href="#arrays">array</a>, the conversion applies to each element.
-        </p>
-        <pre class="example json" title="Analog input scaled to degrees Celsius">
-{
-  "href": "./D10:INT",
-  "op": ["readproperty"],
-  "contentType": "application/octet-stream",
-  "mcpv:type": "mcpv:INT",
-  "mcpv:scale": 0.00625,
-  "mcpv:offset": -50
-}
-        </pre>
-      </section>
-
-      <section id="arrays">
-        <h3>Arrays</h3>
-        <p>
-          MELSEC programs keep recipes, histories, and setpoint tables in consecutive devices, which GX Works3 declares
-          as array labels such as <code>ARRAY [0..9] OF INT</code> assigned to <code>D100</code>. A Form transfers such
-          a one-dimensional array in one request when it carries <code>mcpv:elementCount</code> together with
-          <code>mcpv:type</code>. The following rules apply:
-        </p>
-        <ul>
-          <li>
-            The address, in <code>href</code> or in the explicit terms, names the device of the first element, such as
-            <code>./D100:INT</code>, and <code>mcpv:type</code> names the element type. <code>mcpv:elementCount</code>
-            MUST be at least 1.
-          </li>
-          <li>
-            The elements of a type other than <code>mcpv:BOOL</code> follow each other in ascending device numbers
-            without gaps, each occupying the number of words that <a href="#data-types">Data Types</a> gives for the
-            type. For <code>mcpv:STRING</code> and <code>mcpv:WSTRING</code>, this is the size for the declared
-            <code>mcpv:length</code>, so that every element starts on a word boundary. The array is transferred in word
-            units, and the total, <code>mcpv:elementCount</code> times the size of one element, MUST NOT exceed 960
-            words.
-          </li>
-          <li>
-            The elements of a <code>mcpv:BOOL</code> array are consecutive bits of a bit device, transferred in bit
-            units, and <code>mcpv:elementCount</code> MUST NOT exceed 7168.
-          </li>
-          <li><code>mcpv:scale</code> and <code>mcpv:offset</code> apply to each element.</li>
-          <li>
-            <code>readproperty</code> returns all elements, in ascending device numbers. A
-            <code>writeproperty</code> request MUST supply exactly <code>mcpv:elementCount</code> elements, and an
-            implementation MUST reject a request with fewer or more elements instead of writing part of the array.
-          </li>
-        </ul>
-        <p>
-          The Property uses the WoT <code>array</code> data schema. Its <code>items</code> is the data schema that
-          <a href="#data-types">Data Types</a> recommends for the element type, and <code>minItems</code> and
-          <code>maxItems</code>, which SHOULD be present, MUST equal <code>mcpv:elementCount</code>. A Consumer MUST
-          reject a Form with <code>mcpv:elementCount</code> on a Property of another data schema, and a Property of the
-          <code>array</code> data schema whose Form has no <code>mcpv:elementCount</code>. These are the same rules,
-          with the same term name, as for whole arrays in the EtherNet/IP and ADS bindings.
-        </p>
-        <pre class="example json" title="Setpoint table in ten data registers">
-{
-  "Setpoints": {
-    "type": "array",
-    "items": { "type": "integer", "minimum": -32768, "maximum": 32767 },
-    "minItems": 10,
-    "maxItems": 10,
-    "forms": [
-      {
-        "href": "./D100:INT",
-        "op": ["readproperty", "writeproperty"],
-        "contentType": "application/octet-stream",
-        "mcpv:type": "mcpv:INT",
-        "mcpv:elementCount": 10
-      }
-    ]
-  }
-}
-        </pre>
-        <p>
-          The Form addresses the data registers <code>D100</code> to <code>D109</code>. An array of structures is
-          described in <a href="#structures">Structures</a>. Multi-dimensional arrays are not described by this version
-          of the binding; since their elements also occupy consecutive devices, a Consumer can read them as a
-          one-dimensional array of all elements.
-        </p>
-      </section>
-
-      <section id="structures">
-        <h3>Structures</h3>
-        <p>
-          GX Works2 and GX Works3 declare a structured data type with members of elementary types, arrays, and other
-          structured data types. A structure label that is assigned to a device, such as <code>D2000</code>, occupies
-          consecutive devices from that device onward. A Form transfers such a structure in one request when it carries
-          <code>mcpv:structureDefinition</code> instead of <code>mcpv:type</code>. A Form MUST carry exactly one of the
-          two terms. The term has the same name and shape as in the EtherNet/IP and ADS bindings, with offsets in words
-          instead of bytes, so that one generator and one Consumer can serve all of them.
-        </p>
-        <p><code>mcpv:structureDefinition</code> has the following members:</p>
-        <table class="def">
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th>Description</th>
-              <th>Assignment</th>
-              <th>Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>mcpv:typeName</code></td>
-              <td>Name of the structured data type as declared in the project, such as <code>stMotor</code>.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:wordSize</code></td>
-              <td>
-                Number of words of one instance of the structure, including unused words and bits. This is the size of
-                the transfer and the element stride of an array of the structure.
-              </td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
-                  ><code>positiveInteger</code></a
-                >, at most 960
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:fields</code></td>
-              <td>Field definitions, one per member of the structured data type.</td>
-              <td>required</td>
-              <td>Array of at least one <a href="#structures">FieldDefinition</a></td>
-            </tr>
-          </tbody>
-        </table>
-        <p>Each field-definition object has the following members:</p>
-        <table class="def">
-          <thead>
-            <tr>
-              <th>Member</th>
-              <th>Description</th>
-              <th>Assignment</th>
-              <th>Value</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>mcpv:name</code></td>
-              <td>Name of the member in the structured data type.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
-                >, a label name of letters, digits, and underscores that does not start with a digit
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:type</code></td>
-              <td>Elementary type of the member, see <a href="#data-types">Data Types</a>.</td>
-              <td>required for elementary members</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
-                the values in <a href="#data-types">Data Types</a>)
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:structureDefinition</code></td>
-              <td>Layout of a member that is itself a structure.</td>
-              <td>required for structure members</td>
-              <td><a href="#structures">StructureDefinition</a></td>
-            </tr>
-            <tr>
-              <td><code>mcpv:wordOffset</code></td>
-              <td>
-                Offset of the member, or of its first element, from the first word of the enclosing structure in words.
-              </td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a
-                >, below 960
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:bitOffset</code></td>
-              <td>
-                Bit of the word at <code>mcpv:wordOffset</code> that holds an <code>mcpv:BOOL</code> member, or its
-                first element, where 0 is the least significant bit.
-              </td>
-              <td>optional for <code>mcpv:BOOL</code> members, default 0; not allowed for others</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a
-                >, 0 to 15
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:length</code></td>
-              <td>
-                Declared length of an <code>mcpv:STRING</code> or <code>mcpv:WSTRING</code> member in characters, with
-                the same meaning as the Form term.
-              </td>
-              <td>required for string members; not allowed for others</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
-                  ><code>positiveInteger</code></a
-                >
-              </td>
-            </tr>
-            <tr>
-              <td><code>mcpv:elementCount</code></td>
-              <td>
-                Number of elements of a one-dimensional array member, with the same meaning as the Form term, see
-                <a href="#arrays">Arrays</a>.
-              </td>
-              <td>optional, absent for a single value</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
-                  ><code>positiveInteger</code></a
-                >
-              </td>
-            </tr>
-            <tr>
-              <td><code>description</code></td>
-              <td>
-                Human-readable description of the member. This is the <code>description</code> term of the TD core
-                vocabulary [[WOT-THING-DESCRIPTION]] and is therefore not prefixed.
-              </td>
-              <td>optional</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p>The following rules apply, and a Consumer MUST reject a Form that breaks one of them:</p>
-        <ul>
-          <li>
-            A field MUST carry exactly one of <code>mcpv:type</code> and <code>mcpv:structureDefinition</code>. A
-            Consumer processes nested structure definitions recursively; they MUST NOT be nested more than 32 levels
-            deep, counting the definition of the Form as the first level.
-          </li>
-          <li>
-            An <code>mcpv:BOOL</code> member occupies one bit, at <code>mcpv:bitOffset</code> of the word at
-            <code>mcpv:wordOffset</code>, and the elements of an <code>mcpv:BOOL</code> array member occupy consecutive
-            bits, continuing with bit 0 of the next word after bit 15. Any other member occupies the number of words
-            that <a href="#data-types">Data Types</a> gives for its type and <code>mcpv:length</code>, or the
-            <code>mcpv:wordSize</code> of its nested definition, multiplied by <code>mcpv:elementCount</code> for an
-            array member.
-          </li>
-          <li>
-            Every field MUST end within <code>mcpv:wordSize</code> of its structure, and no two fields of a structure
-            may overlap, compared bit by bit, since this binding does not describe unions. Words and bits that no field
-            covers are unused.
-          </li>
-          <li>
-            Label names are case-insensitive, so the names of the fields of a structure MUST be unique when compared
-            without regard to case.
-          </li>
-          <li>
-            All definitions with the same <code>mcpv:typeName</code> in one Thing Description MUST describe the same
-            layout: the same <code>mcpv:wordSize</code> and the same fields in the same order with the same names,
-            types, offsets, lengths, and element counts. Descriptions may differ. This lets a Consumer register one data
-            type per structured data type.
-          </li>
-          <li>
-            A Form with <code>mcpv:structureDefinition</code> MUST NOT carry <code>mcpv:length</code>,
-            <code>mcpv:scale</code>, or <code>mcpv:offset</code>, and its <code>href</code> MUST NOT carry a data type.
-          </li>
-        </ul>
-        <p>
-          A Form transfers <code>mcpv:wordSize</code> words in word units, multiplied by
-          <code>mcpv:elementCount</code> for an array of structures, whose elements follow each other at a stride of
-          <code>mcpv:wordSize</code>. The total MUST NOT exceed 960 words. A structure MAY be assigned to a bit device,
-          such as <code>M0</code>, in which case every word holds 16 consecutive bits as described in
-          <a href="#data-types">Data Types</a>.
-        </p>
-        <p id="structure-layout">
-          The offsets MUST describe the devices that the engineering tool assigns to the members, which the MC protocol
-          transfers unchanged. Authors SHOULD generate the definition from the device assignment of the engineering
-          project rather than by hand, and SHOULD check it against the device assignment that the engineering tool
-          displays for the structure label.
-        </p>
-        <p class="note">
-          In GX Works3, for example, the devices of the members of a structure label are assigned in the Structure
-          Device Setting, and a member of type Bit is assigned to a bit device or to a bit of a word device such as
-          <code>D2002.0</code>. A structure label can be described with <code>mcpv:structureDefinition</code> only when
-          every member lies within the <code>mcpv:wordSize</code> words that start at the device of the Form, with each
-          <code>mcpv:BOOL</code> member in a bit of one of these words. Members assigned to other devices, such as Bit
-          members in <code>M</code>, are exposed through Forms of their own. The global label export of GX Works3 does
-          not contain the member assignment, so the definition is taken from the Structure Device Setting.
-        </p>
-        <p>
-          The Property uses the WoT <code>object</code> data schema, or for an array of structures the
-          <code>array</code> data schema whose <code>items</code> is an <code>object</code> data schema. Its
-          <code>properties</code> SHOULD contain one member per field, named by <code>mcpv:name</code>, with the data
-          schema that <a href="#data-types">Data Types</a> recommends for the field type, an <code>object</code> data
-          schema for a nested structure, and an <code>array</code> data schema for an array member. How values are read
-          and written is described in <a href="#structured-values">Structured Values</a>.
-        </p>
-        <pre class="example json" title="Structure definition with bits, a nested structure, and an array member">
-{
-  "mcpv:structureDefinition": {
-    "mcpv:typeName": "stMotor",
-    "mcpv:wordSize": 8,
-    "mcpv:fields": [
-      {
-        "mcpv:name": "Speed",
-        "mcpv:type": "mcpv:REAL",
-        "mcpv:wordOffset": 0,
-        "description": "Actual speed in rpm"
-      },
-      { "mcpv:name": "Running", "mcpv:type": "mcpv:BOOL", "mcpv:wordOffset": 2, "mcpv:bitOffset": 0 },
-      { "mcpv:name": "Fault", "mcpv:type": "mcpv:BOOL", "mcpv:wordOffset": 2, "mcpv:bitOffset": 1 },
-      {
-        "mcpv:name": "State",
-        "mcpv:wordOffset": 3,
-        "mcpv:structureDefinition": {
-          "mcpv:typeName": "stState",
-          "mcpv:wordSize": 3,
-          "mcpv:fields": [
-            { "mcpv:name": "Mode", "mcpv:type": "mcpv:INT", "mcpv:wordOffset": 0 },
-            { "mcpv:name": "ErrorCode", "mcpv:type": "mcpv:UDINT", "mcpv:wordOffset": 1 }
-          ]
-        }
-      },
-      { "mcpv:name": "Setpoints", "mcpv:type": "mcpv:INT", "mcpv:wordOffset": 6, "mcpv:elementCount": 2 }
-    ]
-  }
-}
-        </pre>
-        <p>
-          Assigned to <code>D2000</code>, <code>Speed</code> occupies <code>D2000</code> and <code>D2001</code>,
-          <code>Running</code> and <code>Fault</code> are the bits <code>D2002.0</code> and <code>D2002.1</code>,
-          <code>State</code> occupies <code>D2003</code> to <code>D2005</code>, and <code>Setpoints</code> occupies
-          <code>D2006</code> and <code>D2007</code>.
-        </p>
-      </section>
-    </section>
-
-    <section id="operation-mappings">
-      <h2>Operation Mappings</h2>
-
-      <section id="default-mappings">
-        <h3>Default Mappings</h3>
-        <table class="def">
-          <thead>
-            <tr>
-              <th>WoT operation</th>
-              <th>MC protocol behavior</th>
-              <th>Requirements</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><code>readproperty</code></td>
-              <td>
-                Send a Batch Read request for the device, the first device number, and the number of points of the
-                value, in bit units for <code>mcpv:BOOL</code> and in word units otherwise, and decode the returned data
-                according to <code>mcpv:type</code> or <code>mcpv:structureDefinition</code>. The number of points of an
-                <a href="#arrays">array</a> covers all its elements.
-              </td>
-              <td>The Form MUST identify a readable device.</td>
-            </tr>
-            <tr>
-              <td><code>writeproperty</code></td>
-              <td>
-                Encode the supplied value according to <code>mcpv:type</code> or
-                <code>mcpv:structureDefinition</code> and send it with a Batch Write request, in bit units for
-                <code>mcpv:BOOL</code> and in word units otherwise. A structure is read first, see
-                <a href="#structured-values">Structured Values</a>.
-              </td>
-              <td>The property MUST NOT be declared <code>readOnly: true</code>.</td>
-            </tr>
-            <tr>
-              <td><code>observeproperty</code></td>
-              <td>
-                Repeatedly read the value and notify the Consumer when a sample is available or its value changes,
-                according to implementation behavior.
-              </td>
-              <td>
-                <code>observable</code> SHOULD be <code>true</code>; <code>mcpv:pollingTime</code> controls the
-                requested interval.
-              </td>
-            </tr>
-          </tbody>
-        </table>
-        <p>
-          The MC protocol has no push mechanism. An implementation realizes <code>observeproperty</code> by polling,
-          SHOULD use <code>mcpv:pollingTime</code> when supplied, and MAY enforce a minimum interval to protect the
-          controller and network.
-        </p>
-        <p>
-          The monitoring timer of a request limits how long the controller waits for the request destination, in units
-          of 250 milliseconds [[MC-PROTOCOL]]. When <code>mcpv:timeout</code> is given, an implementation SHOULD set the
-          monitoring timer to that time, rounded up to whole units.
-        </p>
-        <p>
-          In the 3E frame, a single Batch Read or Batch Write request in the Q/L format transfers at most 960 words or
-          7168 bits [[MC-PROTOCOL]]. An implementation MUST reject a Form whose value does not fit in a single request
-          rather than splitting it, because the parts of a split value would not be read or written consistently. An
-          implementation MAY combine the reads of several Forms of the same endpoint into a single Random Read request.
-        </p>
-        <p>
-          Writing a device while the controller is in RUN state requires that online change is enabled in its Ethernet
-          configuration. Otherwise the controller rejects the request, and the Consumer reports the end code as an
-          error.
-        </p>
       </section>
 
       <section id="service-names">
         <h3>Service Names</h3>
         <p>
-          A Form MAY name the MC protocol command that performs its operations with <code>mcpv:service</code>, in the
+          A Form MAY name the MC protocol command that performs its operations with <code>mcv:service</code>, in the
           same way that <code>htv:methodName</code> names the HTTP method in the HTTP binding. When the term is absent,
           a Consumer uses the default command for the operation given below.
         </p>
@@ -1337,7 +894,7 @@ data-type       = type-name [ "(" length ")" ]
           <code>BatchWrite</code> only with <code>writeproperty</code>. A Form that names a command therefore carries
           only the matching operations, and a property that is both readable and writable then uses one Form per
           command, as in the HTTP binding. The subcommand, which selects bit or word units and the Q/L or iQ-R format,
-          is derived from <code>mcpv:type</code>, <code>mcpv:structureDefinition</code>, and <code>mcpv:series</code>
+          is derived from <code>mcv:type</code>, <code>mcv:structureDefinition</code>, and <code>mcv:series</code>
           and is not named in Forms.
         </p>
         <pre class="example json" title="One Form per command">
@@ -1347,19 +904,241 @@ data-type       = type-name [ "(" length ")" ]
       "href": "./D200:REAL",
       "op": ["readproperty", "observeproperty"],
       "contentType": "application/octet-stream",
-      "mcpv:type": "mcpv:REAL",
-      "mcpv:service": "BatchRead"
+      "mcv:type": "mcv:REAL",
+      "mcv:service": "BatchRead"
     },
     {
       "href": "./D200:REAL",
       "op": ["writeproperty"],
       "contentType": "application/octet-stream",
-      "mcpv:type": "mcpv:REAL",
-      "mcpv:service": "BatchWrite"
+      "mcv:type": "mcv:REAL",
+      "mcv:service": "BatchWrite"
     }
   ]
 }
         </pre>
+      </section>
+
+      <section id="structure-definitions">
+        <h3>Structure Definitions</h3>
+        <p>
+          The value of <code>mcv:structureDefinition</code> describes the layout of a structured data type and is an
+          object with the following members. How a Form uses it is described in <a href="#structures">Structures</a>.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>mcv:typeName</code></td>
+              <td>Name of the structured data type as declared in the project, such as <code>stMotor</code>.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcv:wordSize</code></td>
+              <td>
+                Number of words of one instance of the structure, including unused words and bits. This is the size of
+                the transfer and the element stride of an array of the structure.
+              </td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >, at most 960
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcv:fields</code></td>
+              <td>Field definitions, one per member of the structured data type.</td>
+              <td>required</td>
+              <td>Array of at least one <a href="#structure-definitions">FieldDefinition</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>Each field-definition object has the following members:</p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>mcv:name</code></td>
+              <td>Name of the member in the structured data type.</td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, a label name of letters, digits, and underscores that does not start with a digit
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcv:type</code></td>
+              <td>Elementary type of the member, see <a href="#data-types">Data Types</a>.</td>
+              <td>required for elementary members</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#data-types">Data Types</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcv:structureDefinition</code></td>
+              <td>Layout of a member that is itself a structure.</td>
+              <td>required for structure members</td>
+              <td><a href="#structure-definitions">StructureDefinition</a></td>
+            </tr>
+            <tr>
+              <td><code>mcv:wordOffset</code></td>
+              <td>
+                Offset of the member, or of its first element, from the first word of the enclosing structure in words.
+              </td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a
+                >, below 960
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcv:bitOffset</code></td>
+              <td>
+                Bit of the word at <code>mcv:wordOffset</code> that holds an <code>mcv:BOOL</code> member, or its first
+                element, where 0 is the least significant bit.
+              </td>
+              <td>optional for <code>mcv:BOOL</code> members, default 0; not allowed for others</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a
+                >, 0 to 15
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcv:length</code></td>
+              <td>
+                Declared length of an <code>mcv:STRING</code> or <code>mcv:WSTRING</code> member in characters, with the
+                same meaning as the Form term.
+              </td>
+              <td>required for string members; not allowed for others</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>mcv:elementCount</code></td>
+              <td>
+                Number of elements of a one-dimensional array member, with the same meaning as the Form term, see
+                <a href="#arrays">Arrays</a>.
+              </td>
+              <td>optional, absent for a single value</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
+                  ><code>positiveInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>description</code></td>
+              <td>
+                Human-readable description of the member. This is the <code>description</code> term of the TD core
+                vocabulary [[WOT-THING-DESCRIPTION]] and is therefore not prefixed.
+              </td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <section id="operation-mappings">
+      <h2>Operation Mappings</h2>
+
+      <section id="default-mappings">
+        <h3>Default Mappings</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>WoT operation</th>
+              <th><code>mcv:service</code></th>
+              <th>MC protocol behavior</th>
+              <th>Requirements</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>readproperty</code></td>
+              <td><code>BatchRead</code></td>
+              <td>
+                Send a Batch Read request for the device, the first device number, and the number of points of the
+                value, in bit units for <code>mcv:BOOL</code> and in word units otherwise, and decode the returned data
+                according to <code>mcv:type</code> or <code>mcv:structureDefinition</code>. The number of points of an
+                <a href="#arrays">array</a> covers all its elements.
+              </td>
+              <td>The Form MUST identify a readable device.</td>
+            </tr>
+            <tr>
+              <td><code>writeproperty</code></td>
+              <td><code>BatchWrite</code></td>
+              <td>
+                Encode the supplied value according to <code>mcv:type</code> or <code>mcv:structureDefinition</code> and
+                send it with a Batch Write request, in bit units for <code>mcv:BOOL</code> and in word units otherwise.
+                A structure is read first, see <a href="#structured-values">Structured Values</a>.
+              </td>
+              <td>The property MUST NOT be declared <code>readOnly: true</code>.</td>
+            </tr>
+            <tr>
+              <td><code>observeproperty</code></td>
+              <td><code>BatchRead</code></td>
+              <td>
+                Repeatedly read the value with <code>BatchRead</code> and notify the Consumer when a sample is available
+                or its value changes, according to implementation behavior.
+              </td>
+              <td>
+                <code>observable</code> SHOULD be <code>true</code>; <code>mcv:pollingTime</code> controls the requested
+                interval.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The <code>mcv:service</code> column gives the command that performs each operation when the Form does not name
+          one, see <a href="#service-names">Service Names</a>.
+        </p>
+        <p>
+          The MC protocol has no push mechanism. An implementation realizes <code>observeproperty</code> by polling,
+          SHOULD use <code>mcv:pollingTime</code> when supplied, and MAY enforce a minimum interval to protect the
+          controller and network.
+        </p>
+        <p>
+          The monitoring timer of a request limits how long the controller waits for the request destination, in units
+          of 250 milliseconds [[MC-PROTOCOL]]. When <code>mcv:timeout</code> is given, an implementation SHOULD set the
+          monitoring timer to that time, rounded up to whole units.
+        </p>
+        <p>
+          In the 3E frame, a single Batch Read or Batch Write request in the Q/L format transfers at most 960 words or
+          7168 bits [[MC-PROTOCOL]]. An implementation MUST reject a Form whose value does not fit in a single request
+          rather than splitting it, because the parts of a split value would not be read or written consistently. An
+          implementation MAY combine the reads of several Forms of the same endpoint into a single Random Read request.
+        </p>
+        <p>
+          Writing a device while the controller is in RUN state requires that online change is enabled in its Ethernet
+          configuration. Otherwise the controller rejects the request, and the Consumer reports the end code as an
+          error.
+        </p>
       </section>
 
       <section id="action-event-mappings">
@@ -1372,7 +1151,7 @@ data-type       = type-name [ "(" length ")" ]
           <li>WoT Event affordances.</li>
         </ul>
         <p>
-          A Thing Description conforming to this binding MUST NOT advertise those operations on an <code>mcp</code> Form
+          A Thing Description conforming to this binding MUST NOT advertise those operations on an <code>mc</code> Form
           unless it also declares and documents an additional binding extension. The remote operation commands of the MC
           protocol, such as Remote RUN and Remote STOP, are the natural basis for a future Action mapping.
         </p>
@@ -1387,17 +1166,229 @@ data-type       = type-name [ "(" length ")" ]
         <a href="#value-conversion">Value Conversion</a> when it is declared.
       </p>
       <p>
-        A Consumer MUST use both the WoT Data Schema and the Form's <code>mcpv:type</code> or
-        <code>mcpv:structureDefinition</code>. The WoT Data Schema describes the application-facing value, while the
-        Form term identifies the controller representation. An <a href="#arrays">array</a> is represented as a JSON
-        array of its elements.
+        A Consumer MUST use both the WoT Data Schema and the Form's <code>mcv:type</code> or
+        <code>mcv:structureDefinition</code>. The WoT Data Schema describes the application-facing value, while the Form
+        term identifies the controller representation. An <a href="#arrays">array</a> is represented as a JSON array of
+        its elements.
       </p>
+
+      <section id="value-conversion">
+        <h3>Value Conversion</h3>
+        <p>
+          MELSEC programs frequently keep scaled integers, for example a temperature in tenths of a degree in an
+          <code>mcv:INT</code> data register, or the digital output value of an analog input module between 0 and 32000.
+          A Form MAY therefore carry <code>mcv:scale</code> and <code>mcv:offset</code>. The value of
+          <code>mcv:scale</code> MUST NOT be zero, because a zero factor loses the raw value on reads and makes the
+          inverse conversion on writes undefined; a Consumer MUST reject a Form with a zero <code>mcv:scale</code>.
+        </p>
+        <p>
+          When reading, a Consumer computes the application-facing value as
+          <code>value = raw &times; mcv:scale + mcv:offset</code>, and when writing it applies the inverse,
+          <code>raw = (value &minus; mcv:offset) / mcv:scale</code>, rounding to the nearest representable value of the
+          declared <code>mcv:type</code>. These are the same two terms, with the same semantics, as in the Modbus,
+          EtherNet/IP, and S7Comm bindings, so that an author learns one rule for all of them. For an
+          <a href="#arrays">array</a>, the conversion applies to each element.
+        </p>
+        <pre class="example json" title="Analog input scaled to degrees Celsius">
+{
+  "href": "./D10:INT",
+  "op": ["readproperty"],
+  "contentType": "application/octet-stream",
+  "mcv:type": "mcv:INT",
+  "mcv:scale": 0.00625,
+  "mcv:offset": -50
+}
+        </pre>
+      </section>
+
+      <section id="arrays">
+        <h3>Arrays</h3>
+        <p>
+          MELSEC programs keep recipes, histories, and setpoint tables in consecutive devices, which GX Works3 declares
+          as array labels such as <code>ARRAY [0..9] OF INT</code> assigned to <code>D100</code>. A Form transfers such
+          a one-dimensional array in one request when it carries <code>mcv:elementCount</code> together with
+          <code>mcv:type</code>. The following rules apply:
+        </p>
+        <ul>
+          <li>
+            The address, in <code>href</code> or in the explicit terms, names the device of the first element, such as
+            <code>./D100:INT</code>, and <code>mcv:type</code> names the element type. <code>mcv:elementCount</code>
+            MUST be at least 1.
+          </li>
+          <li>
+            The elements of a type other than <code>mcv:BOOL</code> follow each other in ascending device numbers
+            without gaps, each occupying the number of words that <a href="#data-types">Data Types</a> gives for the
+            type. For <code>mcv:STRING</code> and <code>mcv:WSTRING</code>, this is the size for the declared
+            <code>mcv:length</code>, so that every element starts on a word boundary. The array is transferred in word
+            units, and the total, <code>mcv:elementCount</code> times the size of one element, MUST NOT exceed 960
+            words.
+          </li>
+          <li>
+            The elements of a <code>mcv:BOOL</code> array are consecutive bits of a bit device, transferred in bit
+            units, and <code>mcv:elementCount</code> MUST NOT exceed 7168.
+          </li>
+          <li><code>mcv:scale</code> and <code>mcv:offset</code> apply to each element.</li>
+          <li>
+            <code>readproperty</code> returns all elements, in ascending device numbers. A
+            <code>writeproperty</code> request MUST supply exactly <code>mcv:elementCount</code> elements, and an
+            implementation MUST reject a request with fewer or more elements instead of writing part of the array.
+          </li>
+        </ul>
+        <p>
+          The Property uses the WoT <code>array</code> data schema. Its <code>items</code> is the data schema that
+          <a href="#data-types">Data Types</a> recommends for the element type, and <code>minItems</code> and
+          <code>maxItems</code>, which SHOULD be present, MUST equal <code>mcv:elementCount</code>. A Consumer MUST
+          reject a Form with <code>mcv:elementCount</code> on a Property of another data schema, and a Property of the
+          <code>array</code> data schema whose Form has no <code>mcv:elementCount</code>. These are the same rules, with
+          the same term name, as for whole arrays in the EtherNet/IP and ADS bindings.
+        </p>
+        <pre class="example json" title="Setpoint table in ten data registers">
+{
+  "Setpoints": {
+    "type": "array",
+    "items": { "type": "integer", "minimum": -32768, "maximum": 32767 },
+    "minItems": 10,
+    "maxItems": 10,
+    "forms": [
+      {
+        "href": "./D100:INT",
+        "op": ["readproperty", "writeproperty"],
+        "contentType": "application/octet-stream",
+        "mcv:type": "mcv:INT",
+        "mcv:elementCount": 10
+      }
+    ]
+  }
+}
+        </pre>
+        <p>
+          The Form addresses the data registers <code>D100</code> to <code>D109</code>. An array of structures is
+          described in <a href="#structures">Structures</a>. Multi-dimensional arrays are not described by this version
+          of the binding; since their elements also occupy consecutive devices, a Consumer can read them as a
+          one-dimensional array of all elements.
+        </p>
+      </section>
+
+      <section id="structures">
+        <h3>Structures</h3>
+        <p>
+          GX Works2 and GX Works3 declare a structured data type with members of elementary types, arrays, and other
+          structured data types. A structure label that is assigned to a device, such as <code>D2000</code>, occupies
+          consecutive devices from that device onward. A Form transfers such a structure in one request when it carries
+          <code>mcv:structureDefinition</code> instead of <code>mcv:type</code>. A Form MUST carry exactly one of the
+          two terms. The term has the same name and shape as in the EtherNet/IP and ADS bindings, with offsets in words
+          instead of bytes, so that one generator and one Consumer can serve all of them. Its members are defined in
+          <a href="#structure-definitions">Structure Definitions</a>.
+        </p>
+        <p>The following rules apply, and a Consumer MUST reject a Form that breaks one of them:</p>
+        <ul>
+          <li>
+            A field MUST carry exactly one of <code>mcv:type</code> and <code>mcv:structureDefinition</code>. A Consumer
+            processes nested structure definitions recursively; they MUST NOT be nested more than 32 levels deep,
+            counting the definition of the Form as the first level.
+          </li>
+          <li>
+            An <code>mcv:BOOL</code> member occupies one bit, at <code>mcv:bitOffset</code> of the word at
+            <code>mcv:wordOffset</code>, and the elements of an <code>mcv:BOOL</code> array member occupy consecutive
+            bits, continuing with bit 0 of the next word after bit 15. Any other member occupies the number of words
+            that <a href="#data-types">Data Types</a> gives for its type and <code>mcv:length</code>, or the
+            <code>mcv:wordSize</code> of its nested definition, multiplied by <code>mcv:elementCount</code> for an array
+            member.
+          </li>
+          <li>
+            Every field MUST end within <code>mcv:wordSize</code> of its structure, and no two fields of a structure may
+            overlap, compared bit by bit, since this binding does not describe unions. Words and bits that no field
+            covers are unused.
+          </li>
+          <li>
+            Label names are case-insensitive, so the names of the fields of a structure MUST be unique when compared
+            without regard to case.
+          </li>
+          <li>
+            All definitions with the same <code>mcv:typeName</code> in one Thing Description MUST describe the same
+            layout: the same <code>mcv:wordSize</code> and the same fields in the same order with the same names, types,
+            offsets, lengths, and element counts. Descriptions may differ. This lets a Consumer register one data type
+            per structured data type.
+          </li>
+          <li>
+            A Form with <code>mcv:structureDefinition</code> MUST NOT carry <code>mcv:length</code>,
+            <code>mcv:scale</code>, or <code>mcv:offset</code>, and its <code>href</code> MUST NOT carry a data type.
+          </li>
+        </ul>
+        <p>
+          A Form transfers <code>mcv:wordSize</code> words in word units, multiplied by
+          <code>mcv:elementCount</code> for an array of structures, whose elements follow each other at a stride of
+          <code>mcv:wordSize</code>. The total MUST NOT exceed 960 words. A structure MAY be assigned to a bit device,
+          such as <code>M0</code>, in which case every word holds 16 consecutive bits as described in
+          <a href="#data-types">Data Types</a>.
+        </p>
+        <p id="structure-layout">
+          The offsets MUST describe the devices that the engineering tool assigns to the members, which the MC protocol
+          transfers unchanged. Authors SHOULD generate the definition from the device assignment of the engineering
+          project rather than by hand, and SHOULD check it against the device assignment that the engineering tool
+          displays for the structure label.
+        </p>
+        <p class="note">
+          In GX Works3, for example, the devices of the members of a structure label are assigned in the Structure
+          Device Setting, and a member of type Bit is assigned to a bit device or to a bit of a word device such as
+          <code>D2002.0</code>. A structure label can be described with <code>mcv:structureDefinition</code> only when
+          every member lies within the <code>mcv:wordSize</code> words that start at the device of the Form, with each
+          <code>mcv:BOOL</code> member in a bit of one of these words. Members assigned to other devices, such as Bit
+          members in <code>M</code>, are exposed through Forms of their own. The global label export of GX Works3 does
+          not contain the member assignment, so the definition is taken from the Structure Device Setting.
+        </p>
+        <p>
+          The Property uses the WoT <code>object</code> data schema, or for an array of structures the
+          <code>array</code> data schema whose <code>items</code> is an <code>object</code> data schema. Its
+          <code>properties</code> SHOULD contain one member per field, named by <code>mcv:name</code>, with the data
+          schema that <a href="#data-types">Data Types</a> recommends for the field type, an <code>object</code> data
+          schema for a nested structure, and an <code>array</code> data schema for an array member. How values are read
+          and written is described in <a href="#structured-values">Structured Values</a>.
+        </p>
+        <pre class="example json" title="Structure definition with bits, a nested structure, and an array member">
+{
+  "mcv:structureDefinition": {
+    "mcv:typeName": "stMotor",
+    "mcv:wordSize": 8,
+    "mcv:fields": [
+      {
+        "mcv:name": "Speed",
+        "mcv:type": "mcv:REAL",
+        "mcv:wordOffset": 0,
+        "description": "Actual speed in rpm"
+      },
+      { "mcv:name": "Running", "mcv:type": "mcv:BOOL", "mcv:wordOffset": 2, "mcv:bitOffset": 0 },
+      { "mcv:name": "Fault", "mcv:type": "mcv:BOOL", "mcv:wordOffset": 2, "mcv:bitOffset": 1 },
+      {
+        "mcv:name": "State",
+        "mcv:wordOffset": 3,
+        "mcv:structureDefinition": {
+          "mcv:typeName": "stState",
+          "mcv:wordSize": 3,
+          "mcv:fields": [
+            { "mcv:name": "Mode", "mcv:type": "mcv:INT", "mcv:wordOffset": 0 },
+            { "mcv:name": "ErrorCode", "mcv:type": "mcv:UDINT", "mcv:wordOffset": 1 }
+          ]
+        }
+      },
+      { "mcv:name": "Setpoints", "mcv:type": "mcv:INT", "mcv:wordOffset": 6, "mcv:elementCount": 2 }
+    ]
+  }
+}
+        </pre>
+        <p>
+          Assigned to <code>D2000</code>, <code>Speed</code> occupies <code>D2000</code> and <code>D2001</code>,
+          <code>Running</code> and <code>Fault</code> are the bits <code>D2002.0</code> and <code>D2002.1</code>,
+          <code>State</code> occupies <code>D2003</code> to <code>D2005</code>, and <code>Setpoints</code> occupies
+          <code>D2006</code> and <code>D2007</code>.
+        </p>
+      </section>
 
       <section id="structured-values">
         <h3>Structured Values</h3>
         <p>
           A structure is represented to the WoT Consumer as a JSON object with one member per field, named by
-          <code>mcpv:name</code>. A nested structure is a nested JSON object, an array member is a JSON array, and an
+          <code>mcv:name</code>. A nested structure is a nested JSON object, an array member is a JSON array, and an
           array of structures is a JSON array of JSON objects. <code>readproperty</code> returns every field.
         </p>
         <pre class="example json" title="Application-facing value of stMotor">
@@ -1486,15 +1477,15 @@ data-type       = type-name [ "(" length ")" ]
   "@context": [
     "https://www.w3.org/2022/wot/td/v1.1",
     {
-      "mcpv": "https://www.w3.org/2026/wot/mcp"
+      "mcv": "https://www.w3.org/2026/wot/mc"
     }
   ],
-  "id": "urn:example:mcp:press1",
+  "id": "urn:example:mc:press1",
   "title": "Press 1",
-  "base": "mcp://192.168.3.39:5000/0,255/",
-  "mcpv:series": "iQ-R",
-  "mcpv:frame": "3E",
-  "mcpv:dataCode": "binary",
+  "base": "mc://192.168.3.39:5000/0,255/",
+  "mcv:series": "iQ-R",
+  "mcv:frame": "3E",
+  "mcv:dataCode": "binary",
   "securityDefinitions": {
     "nosec_sc": {
       "scheme": "nosec"
@@ -1512,9 +1503,9 @@ data-type       = type-name [ "(" length ")" ]
           "href": "./D200:REAL",
           "op": ["readproperty", "observeproperty", "writeproperty"],
           "contentType": "application/octet-stream",
-          "mcpv:type": "mcpv:REAL",
-          "mcpv:pollingTime": 1000,
-          "mcpv:timeout": 2000
+          "mcv:type": "mcv:REAL",
+          "mcv:pollingTime": 1000,
+          "mcv:timeout": 2000
         }
       ]
     }
@@ -1536,8 +1527,8 @@ data-type       = type-name [ "(" length ")" ]
         "href": "./X1F:BOOL",
         "op": ["readproperty", "observeproperty"],
         "contentType": "application/octet-stream",
-        "mcpv:type": "mcpv:BOOL",
-        "mcpv:pollingTime": 500
+        "mcv:type": "mcv:BOOL",
+        "mcv:pollingTime": 500
       }
     ]
   }
@@ -1558,11 +1549,11 @@ data-type       = type-name [ "(" length ")" ]
         "href": "TankTemperature",
         "op": ["readproperty", "observeproperty"],
         "contentType": "application/octet-stream",
-        "mcpv:type": "mcpv:INT",
-        "mcpv:device": "D",
-        "mcpv:deviceNumber": 1200,
-        "mcpv:scale": 0.1,
-        "mcpv:pollingTime": 5000
+        "mcv:type": "mcv:INT",
+        "mcv:device": "D",
+        "mcv:deviceNumber": 1200,
+        "mcv:scale": 0.1,
+        "mcv:pollingTime": 5000
       }
     ]
   }
@@ -1582,8 +1573,8 @@ data-type       = type-name [ "(" length ")" ]
         "href": "./D300:STRING(20)",
         "op": ["readproperty"],
         "contentType": "application/octet-stream",
-        "mcpv:type": "mcpv:STRING",
-        "mcpv:length": 20
+        "mcv:type": "mcv:STRING",
+        "mcv:length": 20
       }
     ]
   }
@@ -1613,18 +1604,18 @@ data-type       = type-name [ "(" length ")" ]
         "href": "Conveyor",
         "op": ["readproperty", "writeproperty", "observeproperty"],
         "contentType": "application/octet-stream",
-        "mcpv:device": "D",
-        "mcpv:deviceNumber": 3000,
-        "mcpv:structureDefinition": {
-          "mcpv:typeName": "stConveyor",
-          "mcpv:wordSize": 6,
-          "mcpv:fields": [
-            { "mcpv:name": "Speed", "mcpv:type": "mcpv:INT", "mcpv:wordOffset": 0 },
-            { "mcpv:name": "Running", "mcpv:type": "mcpv:BOOL", "mcpv:wordOffset": 1 },
-            { "mcpv:name": "Counts", "mcpv:type": "mcpv:UDINT", "mcpv:wordOffset": 2, "mcpv:elementCount": 2 }
+        "mcv:device": "D",
+        "mcv:deviceNumber": 3000,
+        "mcv:structureDefinition": {
+          "mcv:typeName": "stConveyor",
+          "mcv:wordSize": 6,
+          "mcv:fields": [
+            { "mcv:name": "Speed", "mcv:type": "mcv:INT", "mcv:wordOffset": 0 },
+            { "mcv:name": "Running", "mcv:type": "mcv:BOOL", "mcv:wordOffset": 1 },
+            { "mcv:name": "Counts", "mcv:type": "mcv:UDINT", "mcv:wordOffset": 2, "mcv:elementCount": 2 }
           ]
         },
-        "mcpv:pollingTime": 1000
+        "mcv:pollingTime": 1000
       }
     ]
   }
@@ -1639,14 +1630,14 @@ data-type       = type-name [ "(" length ")" ]
   "@context": [
     "https://www.w3.org/2022/wot/td/v1.1",
     {
-      "mcpv": "https://www.w3.org/2026/wot/mcp"
+      "mcv": "https://www.w3.org/2026/wot/mc"
     }
   ],
-  "id": "urn:example:mcp:packaging",
+  "id": "urn:example:mc:packaging",
   "title": "Packaging Cell",
-  "base": "mcp://192.168.12.100:5010/",
-  "mcpv:series": "iQ-F",
-  "mcpv:dataCode": "ascii",
+  "base": "mc://192.168.12.100:5010/",
+  "mcv:series": "iQ-F",
+  "mcv:dataCode": "ascii",
   "securityDefinitions": {
     "nosec_sc": {
       "scheme": "nosec"
@@ -1664,8 +1655,8 @@ data-type       = type-name [ "(" length ")" ]
           "href": "./X17:BOOL",
           "op": ["readproperty", "observeproperty"],
           "contentType": "application/octet-stream",
-          "mcpv:type": "mcpv:BOOL",
-          "mcpv:pollingTime": 500
+          "mcv:type": "mcv:BOOL",
+          "mcv:pollingTime": 500
         }
       ]
     },
@@ -1680,8 +1671,8 @@ data-type       = type-name [ "(" length ")" ]
           "href": "./D500:UDINT",
           "op": ["readproperty", "observeproperty"],
           "contentType": "application/octet-stream",
-          "mcpv:type": "mcpv:UDINT",
-          "mcpv:pollingTime": 2000
+          "mcv:type": "mcv:UDINT",
+          "mcv:pollingTime": 2000
         }
       ]
     }
@@ -1694,23 +1685,23 @@ data-type       = type-name [ "(" length ")" ]
     <section id="implementation-notes" class="informative">
       <h2>Implementation Notes</h2>
       <p>This binding was derived from two open-source implementations.</p>
-      <p>The Mitsubishi driver of the OPC Foundation UA Edge Translator [[UA-EDGETRANSLATOR-MCP]]:</p>
+      <p>The Mitsubishi driver of the OPC Foundation UA Edge Translator [[UA-EDGETRANSLATOR-MC]]:</p>
       <ul>
         <li>
           implements this binding with its own MC protocol client, announcing the binding URI
-          <code>https://www.w3.org/2026/wot/mcp</code> and validating every Form against the rules of this binding when
+          <code>https://www.w3.org/2026/wot/mc</code> and validating every Form against the rules of this binding when
           an asset is created;
         </li>
         <li>
-          supports the endpoint <code>mcp://{host}:{port}[/{network},{station}/]</code>, the 3E and 4E frames in binary
-          and ASCII code, the <code>mcpv:series</code>, <code>mcpv:ioNumber</code>, and
-          <code>mcpv:moduleStation</code> terms, and all data types of this binding, with <code>mcpv:scale</code>,
-          <code>mcpv:offset</code>, <code>mcpv:timeout</code>, and <code>mcpv:pollingTime</code>;
+          supports the endpoint <code>mc://{host}:{port}[/{network},{station}/]</code>, the 3E and 4E frames in binary
+          and ASCII code, the <code>mcv:series</code>, <code>mcv:ioNumber</code>, and
+          <code>mcv:moduleStation</code> terms, and all data types of this binding, with <code>mcv:scale</code>,
+          <code>mcv:offset</code>, <code>mcv:timeout</code>, and <code>mcv:pollingTime</code>;
         </li>
         <li>
-          supports arrays with <code>mcpv:elementCount</code> and structures with <code>mcpv:structureDefinition</code>,
-          registering one OPC UA structured DataType per <code>mcpv:typeName</code>, and writes a structure by reading
-          it first;
+          supports arrays with <code>mcv:elementCount</code> and structures with <code>mcv:structureDefinition</code>,
+          registering one OPC UA structured DataType per <code>mcv:typeName</code>, and writes a structure by reading it
+          first;
         </li>
         <li>
           always uses the Q/L format of the device commands, with three-byte device numbers, and Batch Read and Batch
@@ -1721,9 +1712,9 @@ data-type       = type-name [ "(" length ")" ]
           still accepts Thing Descriptions in its earlier format, which describes a value with an <code>href</code> of
           the form <code>{device}{number}[?{byteCount}]</code> and the unprefixed Form members
           <code>type</code> (<code>xsd:float</code>, <code>xsd:boolean</code>, <code>xsd:integer</code>, or
-          <code>xsd:string</code>) and <code>pollingTime</code>, and maps them onto <code>mcpv:REAL</code> or
-          <code>mcpv:LREAL</code>, <code>mcpv:BOOL</code>, <code>mcpv:INT</code> or <code>mcpv:DINT</code>,
-          <code>mcpv:STRING</code>, and <code>mcpv:pollingTime</code>.
+          <code>xsd:string</code>) and <code>pollingTime</code>, and maps them onto <code>mcv:REAL</code> or
+          <code>mcv:LREAL</code>, <code>mcv:BOOL</code>, <code>mcv:INT</code> or <code>mcv:DINT</code>,
+          <code>mcv:STRING</code>, and <code>mcv:pollingTime</code>.
         </li>
       </ul>
       <p>The SLMP driver of Apache PLC4X [[PLC4X-SLMP]] currently:</p>
@@ -1731,7 +1722,7 @@ data-type       = type-name [ "(" length ")" ]
         <li>
           uses the connection string <code>slmp:tcp://{host}:{port}?{options}</code>, with
           <code>monitoring-timer</code> and <code>request-timeout-ms</code> among the options, which this binding
-          expresses with <code>mcpv:timeout</code>;
+          expresses with <code>mcv:timeout</code>;
         </li>
         <li>uses the 3E frame in binary code only;</li>
         <li>
@@ -1746,7 +1737,7 @@ data-type       = type-name [ "(" length ")" ]
         <li>rejects requests of more than 960 words instead of splitting them, as this binding does;</li>
         <li>
           supports reading ranges of devices with the notation <code>R200[0..3]:REAL</code>, which this binding
-          expresses with <code>mcpv:elementCount</code>, and does not describe structures; and
+          expresses with <code>mcv:elementCount</code>, and does not describe structures; and
         </li>
         <li>emulates subscriptions by polling, as this binding does.</li>
       </ul>

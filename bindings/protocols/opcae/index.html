@@ -218,14 +218,6 @@
           <a href="#alarms-and-conditions">OPC UA Alarms and Conditions</a>.
         </li>
       </ol>
-      <p>
-        The <dfn>interoperable profile</dfn> of this binding is the subset of its URI components, vocabulary terms, and
-        behaviors that every conforming Consumer MUST support. A Thing Description that uses only the interoperable
-        profile therefore works with every conforming Consumer, while anything outside it, such as a binding extension,
-        is only understood by Consumers that implement that extension. Unless a section states otherwise, all URI
-        components, vocabulary terms, and operation mappings defined normatively in this document belong to the
-        interoperable profile.
-      </p>
     </section>
 
     <section id="opc-classic-background" class="informative">
@@ -340,8 +332,7 @@ opcae-source-URI = opcae-URI [ source-name ]
         <h3>Form Terms</h3>
         <p>
           The following terms describe the event subscription used by <code>subscribeevent</code>. Except for
-          <code>href</code>, <code>op</code>, and <code>opcaev:timeout</code>, they MUST NOT be used in a Form that
-          contains <code>readproperty</code>.
+          <code>opcaev:timeout</code>, they MUST NOT be used in a Form that contains <code>readproperty</code>.
         </p>
         <table class="def">
           <thead>
@@ -353,23 +344,6 @@ opcae-source-URI = opcae-URI [ source-name ]
             </tr>
           </thead>
           <tbody>
-            <tr>
-              <td><code>href</code></td>
-              <td>Server or source reference, resolved against <code>base</code> when relative.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#anyURI"><code>anyURI</code></a>
-              </td>
-            </tr>
-            <tr>
-              <td><code>op</code></td>
-              <td>WoT operations supported by the Form.</td>
-              <td>required</td>
-              <td>
-                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> or Array
-                of <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
-              </td>
-            </tr>
             <tr>
               <td><code>opcaev:eventTypes</code></td>
               <td>
@@ -623,9 +597,9 @@ opcae-source-URI = opcae-URI [ source-name ]
         <h3>Action Mappings</h3>
         <p>
           No default mapping is defined for <code>invokeaction</code> or for WoT Action affordances. A Thing Description
-          conforming to the profile MUST NOT advertise that operation on an <code>opcae</code> Form unless it also
-          declares and documents an additional binding extension. Conditions are acknowledged, enabled, and disabled
-          through OPC UA, see <a href="#condition-methods">Condition Methods</a>.
+          MUST NOT advertise that operation on an <code>opcae</code> Form unless it also declares and documents an
+          additional binding extension. Conditions are acknowledged, enabled, and disabled through OPC UA, see
+          <a href="#condition-methods">Condition Methods</a>.
         </p>
       </section>
 

@@ -78,14 +78,14 @@
         "anyOf": [
           {
             "type": "string",
-            "const": "https://www.w3.org/2019/wot/modbus/v1"
+            "const": "https://www.w3.org/ns/wot/binding/modbus/v1"
           },
           {
             "type": "object",
             "properties": {
               "modv": {
                 "type": "string",
-                "enum": ["https://www.w3.org/2019/wot/modbus#"]
+                "enum": ["https://www.w3.org/ns/wot/binding/modbus#"]
               }
             },
             "required": ["modv"]

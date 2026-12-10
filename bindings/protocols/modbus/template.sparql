@@ -200,7 +200,7 @@ template :functionValues(?ns ?prefix){
 }where {
      ?op rdf:type ?funcode;
          rdf:type  owl:NamedIndividual;
-         <https://www.w3.org/2019/wot/modbus#hasCodeNumber> ?codeNumber;
+         <https://www.w3.org/ns/wot/binding/modbus#hasCodeNumber> ?codeNumber;
          rdfs:label ?label;
          rdfs:comment ?desc
     

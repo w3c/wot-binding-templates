@@ -2,7 +2,7 @@
     "@context": {
         "@version": 1.1,
         "xsd": "http://www.w3.org/2001/XMLSchema#",
-        "modv":"https://www.w3.org/2019/wot/modbus#",
+        "modv":"https://www.w3.org/ns/wot/binding/modbus#",
         "modv:address": {
             "@id": "modv:address",
             "@type": "xsd:unsignedShort"
@@ -39,14 +39,14 @@
             "@id": "modv:entity",
             "@type": "@vocab",
             "@context": {
-                "@vocab": "https://www.w3.org/2019/wot/modbus#"
+                "@vocab": "https://www.w3.org/ns/wot/binding/modbus#"
             }
         }, 
         "modv:function" : {
             "@id": "modv:function",
             "@type": "@vocab",
             "@context": {
-                "@vocab": "https://www.w3.org/2019/wot/modbus#"
+                "@vocab": "https://www.w3.org/ns/wot/binding/modbus#"
             }
         },
         "modv:type" : {

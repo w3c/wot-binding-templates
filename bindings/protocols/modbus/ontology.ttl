@@ -1,4 +1,4 @@
-@prefix : <https://www.w3.org/2019/wot/modbus#> .
+@prefix : <https://www.w3.org/ns/wot/binding/modbus#> .
 @prefix dcterms: <http://purl.org/dc/terms/> .
 @prefix om: <http://www.ontology-of-units-of-measure.org/resource/om-2/> .
 @prefix dct: <http://purl.org/dc/terms/> .
@@ -10,9 +10,9 @@
 @prefix vann: <http://purl.org/vocab/vann/> .
 @prefix schema: <http://schema.org/> .
 @prefix binding: <https://www.w3.org/2019/wot/binding#> .
-@base <https://www.w3.org/2019/wot/modbus> .
+@base <https://www.w3.org/ns/wot/binding/modbus> .
 
-<https://www.w3.org/2019/wot/modbus> rdf:type owl:Ontology ;
+<https://www.w3.org/ns/wot/binding/modbus> rdf:type owl:Ontology ;
                                        dcterms:creator [ a dcterms:Agent ,
                                             schema:Person ;
                                             schema:name "Cristiano Aguzzi" ;
@@ -67,7 +67,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
 #    Datatypes
 #################################################################
 
-###  https://www.w3.org/2019/wot/modbus#RequestOption
+###  https://www.w3.org/ns/wot/binding/modbus#RequestOption
 :RequestOption rdf:type rdfs:Datatype .
 
 
@@ -75,62 +75,62 @@ binding:assignment rdf:type owl:AnnotationProperty .
 #    Object Properties
 #################################################################
 
-###  https://www.w3.org/2019/wot/modbus#hasDataRequest
+###  https://www.w3.org/ns/wot/binding/modbus#hasDataRequest
 :hasDataRequest rdf:type owl:ObjectProperty ;
                 rdfs:domain :Request ;
                 rdfs:range :DataRequest ;
                 rdfs:label "hasDataRequest" .
 
 
-###  https://www.w3.org/2019/wot/modbus#hasDataResponse
+###  https://www.w3.org/ns/wot/binding/modbus#hasDataResponse
 :hasDataResponse rdf:type owl:ObjectProperty ;
                  rdfs:domain :NormalResponse ;
                  rdfs:range :DataResponse ;
                  rdfs:label "hasDataResponse" .
 
 
-###  https://www.w3.org/2019/wot/modbus#entity
+###  https://www.w3.org/ns/wot/binding/modbus#entity
 :entity rdf:type owl:ObjectProperty ;
            rdfs:domain :Request ;
            rdfs:range :EntityType ;
            rdfs:comment "A registry type to let the runtime automatically detect the right function code"@en ;
-           rdfs:isDefinedBy <https://www.w3.org/2019/wot/modbus> ;
+           rdfs:isDefinedBy <https://www.w3.org/ns/wot/binding/modbus> ;
            rdfs:label "entity" .
 
 
-###  https://www.w3.org/2019/wot/modbus#hasExceptionCode
+###  https://www.w3.org/ns/wot/binding/modbus#hasExceptionCode
 :hasExceptionCode rdf:type owl:ObjectProperty ;
                   rdfs:domain :ExceptionResponse ;
                   rdfs:range :ResponseCode ;
                   rdfs:label "hasExceptionCode" .
 
 
-###  https://www.w3.org/2019/wot/modbus#hasExceptionFunction
+###  https://www.w3.org/ns/wot/binding/modbus#hasExceptionFunction
 :hasExceptionFunction rdf:type owl:ObjectProperty ;
                       rdfs:domain :ExceptionResponse ;
                       rdfs:range :ExceptionFunction ;
                       rdfs:label "hasExceptionFunction" .
 
 
-###  https://www.w3.org/2019/wot/modbus#function
+###  https://www.w3.org/ns/wot/binding/modbus#function
 :function rdf:type owl:ObjectProperty ;
              rdfs:domain :Request ,
                          :NormalResponse ;
              rdfs:range :FunctionCode ;
              rdfs:comment "Function Code sent by the master in every request. Specifying the desired interaction."@en ;
-             rdfs:isDefinedBy <https://www.w3.org/2019/wot/modbus> ;
+             rdfs:isDefinedBy <https://www.w3.org/ns/wot/binding/modbus> ;
              rdfs:label "function"@en .
 
-###  https://www.w3.org/2019/wot/modbus#type
+###  https://www.w3.org/ns/wot/binding/modbus#type
 :type rdf:type owl:ObjectProperty ;
              rdfs:domain :Request ,
                          :NormalResponse ;
              rdfs:range :PayloadDataType ;
              rdfs:comment "Specifies the data type contained in the request or response payload. Users can define the specific data type using a sub type of <code>xsd:decimal</code>."@en ;
-             rdfs:isDefinedBy <https://www.w3.org/2019/wot/modbus> ;
+             rdfs:isDefinedBy <https://www.w3.org/ns/wot/binding/modbus> ;
              rdfs:label "type"@en .
 
-###  https://www.w3.org/2019/wot/modbus#readFrom
+###  https://www.w3.org/ns/wot/binding/modbus#readFrom
 :readFrom rdf:type owl:ObjectProperty ;
           rdfs:domain :FunctionCode ;
           rdfs:range :EntityType ;
@@ -138,7 +138,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
           rdfs:label "readFrom" .
 
 
-###  https://www.w3.org/2019/wot/modbus#writesOn
+###  https://www.w3.org/ns/wot/binding/modbus#writesOn
 :writesOn rdf:type owl:ObjectProperty ;
           rdfs:domain :FunctionCode ;
           rdfs:range :EntityType ;
@@ -149,7 +149,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
 #    Data properties
 #################################################################
 
-###  https://www.w3.org/2019/wot/modbus#address
+###  https://www.w3.org/ns/wot/binding/modbus#address
 :address rdf:type owl:DatatypeProperty ;
             rdfs:domain :Request ;
             rdfs:range xsd:unsignedShort ;
@@ -158,7 +158,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
             binding:assignment binding:required .
 
 
-###  https://www.w3.org/2019/wot/modbus#hasCodeNumber
+###  https://www.w3.org/ns/wot/binding/modbus#hasCodeNumber
 :hasCodeNumber rdf:type owl:DatatypeProperty ;
                rdfs:domain :FunctionCode ,
                            :ResponseCode ,
@@ -168,7 +168,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
                rdfs:label "hasCodeNumber"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#pollingTime
+###  https://www.w3.org/ns/wot/binding/modbus#pollingTime
 :pollingTime rdf:type owl:DatatypeProperty ;
                 rdfs:domain :Request ;
                 rdfs:range xsd:unsignedInt ;
@@ -176,7 +176,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
                 rdfs:label "pollingTime"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#quantity
+###  https://www.w3.org/ns/wot/binding/modbus#quantity
 :quantity rdf:type owl:DatatypeProperty ;
              rdfs:domain :Request ;
              rdfs:range xsd:unsignedShort ;
@@ -184,7 +184,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
              rdfs:label "quantity"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#timeout
+###  https://www.w3.org/ns/wot/binding/modbus#timeout
 :timeout rdf:type owl:DatatypeProperty ;
             rdfs:domain :Request ;
             rdfs:range xsd:unsignedInt ;
@@ -192,7 +192,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
             rdfs:label "timeout"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#unitID
+###  https://www.w3.org/ns/wot/binding/modbus#unitID
 :unitID rdf:type owl:DatatypeProperty ;
            rdfs:domain :Request ;
            rdfs:range xsd:unsignedByte ;
@@ -200,7 +200,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
            rdfs:label "unitID"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#zeroBasedAddressing
+###  https://www.w3.org/ns/wot/binding/modbus#zeroBasedAddressing
 :zeroBasedAddressing rdf:type owl:DatatypeProperty ;
                             rdfs:domain :Request ;
                             rdfs:range xsd:boolean ;
@@ -224,14 +224,14 @@ binding:assignment rdf:type owl:AnnotationProperty .
 #    Classes
 #################################################################
 
-###  https://www.w3.org/2019/wot/modbus#DataField
+###  https://www.w3.org/ns/wot/binding/modbus#DataField
 :DataField rdf:type owl:Class ;
             rdfs:subClassOf :Payload ;
             rdfs:comment "The Data Field of a Modbus messages can contain different kind of information: additional information that the server uses to take the action defined by the function code (data request), information regarding the performed action requested by the client (data response), information about the reason of the error (exception code)."@en ;
             rdfs:label "Data Field" .
 
 
-###  https://www.w3.org/2019/wot/modbus#EntityType
+###  https://www.w3.org/ns/wot/binding/modbus#EntityType
 :EntityType rdf:type owl:Class ;
         owl:equivalentClass [ rdf:type owl:Class ;
                               owl:oneOf ( :Coil
@@ -244,7 +244,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
         rdfs:label "EntityType"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#FunctionCode
+###  https://www.w3.org/ns/wot/binding/modbus#FunctionCode
 :FunctionCode rdf:type owl:Class ;
           owl:equivalentClass [ rdf:type owl:Class ;
                                 owl:oneOf ( :readCoil
@@ -264,7 +264,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
           rdfs:label "FunctionCode"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#PayloadDataType
+###  https://www.w3.org/ns/wot/binding/modbus#PayloadDataType
 :PayloadDataType rdf:type owl:Class ;
           owl:equivalentClass [ rdf:type owl:Class ;
                                 owl:oneOf ( xsd:integer
@@ -288,7 +288,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
           rdfs:label "PayloadDataType"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#FunctionField
+###  https://www.w3.org/ns/wot/binding/modbus#FunctionField
 :FunctionField rdf:type owl:Class ;
                 rdfs:subClassOf :Payload ;
                 rdfs:comment """Function Field class represents the value of the function in a Modbus frame. Each operation identified with a human readable name have a corresponding code.
@@ -297,42 +297,42 @@ On the contrary, the response operation is identified with an error code or exce
                 rdfs:label "Function Field" .
 
 
-###  https://www.w3.org/2019/wot/modbus#Message
+###  https://www.w3.org/ns/wot/binding/modbus#Message
 :Message rdf:type owl:Class ;
          rdfs:comment "A Modbus Message class represents the communication between client and server"@en ;
-         rdfs:isDefinedBy <https://www.w3.org/2019/wot/modbus> ;
+         rdfs:isDefinedBy <https://www.w3.org/ns/wot/binding/modbus> ;
          rdfs:label "A Modbus Message"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#Payload
+###  https://www.w3.org/ns/wot/binding/modbus#Payload
 :Payload rdf:type owl:Class ;
          rdfs:comment "In a Modbus message the content of a requested operation (sent by client to server) or of a response (elaborated by server and sent to client) is expressed with a specific code. This code is made by two field: function field and data field."@en ;
          rdfs:label "Payload"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#Request
+###  https://www.w3.org/ns/wot/binding/modbus#Request
 :Request rdf:type owl:Class ;
          rdfs:subClassOf :Message ;
          rdfs:comment "A Request message is sent by a client device to a server device. The communication client/server starts only with a request sent by the client."@en ;
          rdfs:label "Request"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#Response
+###  https://www.w3.org/ns/wot/binding/modbus#Response
 :Response rdf:type owl:Class ;
           rdfs:subClassOf :Message ;
           rdfs:comment "A Response message is sent by a server device to client device in return to a client's query."@en ;
           rdfs:label "Response"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#ResponseCode
+###  https://www.w3.org/ns/wot/binding/modbus#ResponseCode
 :ResponseCode rdf:type owl:Class ;
               owl:equivalentClass [ rdf:type owl:Class ;
-                                    owl:oneOf ( <https://www.w3.org/2019/wot/modbus/errorCode#01>
-                                                <https://www.w3.org/2019/wot/modbus/errorCode#02>
-                                                <https://www.w3.org/2019/wot/modbus/errorCode#03>
-                                                <https://www.w3.org/2019/wot/modbus/errorCode#04>
-                                                <https://www.w3.org/2019/wot/modbus/errorCode#05>
-                                                <https://www.w3.org/2019/wot/modbus/errorCode#06>
+                                    owl:oneOf ( <https://www.w3.org/ns/wot/binding/modbus/errorCode#01>
+                                                <https://www.w3.org/ns/wot/binding/modbus/errorCode#02>
+                                                <https://www.w3.org/ns/wot/binding/modbus/errorCode#03>
+                                                <https://www.w3.org/ns/wot/binding/modbus/errorCode#04>
+                                                <https://www.w3.org/ns/wot/binding/modbus/errorCode#05>
+                                                <https://www.w3.org/ns/wot/binding/modbus/errorCode#06>
                                               )
                                   ] ;
               rdfs:subClassOf :DataField ;
@@ -340,7 +340,7 @@ On the contrary, the response operation is identified with an error code or exce
               rdfs:label "Exception code"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#DataRequest
+###  https://www.w3.org/ns/wot/binding/modbus#DataRequest
 :DataRequest rdf:type owl:Class ;
               rdfs:subClassOf :DataField ;
               rdfs:comment """Data request contains additional information sent from a client to server that the server uses to take the action defined by the function code.
@@ -350,28 +350,28 @@ The data request field may be nonexistent (zero length) in certain kind of reque
               rdfs:label "Data request" .
 
 
-###  https://www.w3.org/2019/wot/modbus#DataResponse
+###  https://www.w3.org/ns/wot/binding/modbus#DataResponse
 :DataResponse rdf:type owl:Class ;
                rdfs:subClassOf :DataField ;
                rdfs:comment "Data response contains the information requested by the client to the server."@en ;
                rdfs:label "Data response" .
 
 
-###  https://www.w3.org/2019/wot/modbus#ExceptionFunction
+###  https://www.w3.org/ns/wot/binding/modbus#ExceptionFunction
 :ExceptionFunction rdf:type owl:Class ;
                     rdfs:subClassOf :FunctionField ;
                     rdfs:comment "In case of error, the server replaces the normal function code with an exception function code (or error code) corresponding to the request function code +0x80."@en ;
                     rdfs:label "Exception function" .
 
 
-###  https://www.w3.org/2019/wot/modbus#ExceptionResponse
+###  https://www.w3.org/ns/wot/binding/modbus#ExceptionResponse
 :ExceptionResponse rdf:type owl:Class ;
                     rdfs:subClassOf :Response ;
                     rdfs:comment "Response sent by server to client when error occurs." ;
                     rdfs:label "Exception response" .
 
 
-###  https://www.w3.org/2019/wot/modbus#NormalResponse
+###  https://www.w3.org/ns/wot/binding/modbus#NormalResponse
 :NormalResponse rdf:type owl:Class ;
                  rdfs:subClassOf :Response ;
                  rdfs:comment "Response sent by server to client when no error occurs." ;
@@ -382,35 +382,35 @@ The data request field may be nonexistent (zero length) in certain kind of reque
 #    Individuals
 #################################################################
 
-###  https://www.w3.org/2019/wot/modbus#Coil
+###  https://www.w3.org/ns/wot/binding/modbus#Coil
 :Coil rdf:type owl:NamedIndividual ,
                :EntityType ;
       rdfs:comment "Represent a modbus coil register. These entities can be read or written"@en ;
       rdfs:label "Coil"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#DiscreteInput
+###  https://www.w3.org/ns/wot/binding/modbus#DiscreteInput
 :DiscreteInput rdf:type owl:NamedIndividual ,
                         :EntityType ;
                rdfs:comment "Represent a modbus discrete input. These entities can only be read"@en ;
                rdfs:label "Discrete Input"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#HoldingRegister
+###  https://www.w3.org/ns/wot/binding/modbus#HoldingRegister
 :HoldingRegister rdf:type owl:NamedIndividual ,
                           :EntityType ;
                  rdfs:comment "Represent a modbus holding register. These entities can be read or written"@en ;
                  rdfs:label "Holding Register"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#InputRegister
+###  https://www.w3.org/ns/wot/binding/modbus#InputRegister
 :InputRegister rdf:type owl:NamedIndividual ,
                         :EntityType ;
                rdfs:comment "Represent a modbus input register. These entities can only be read"@en ;
                rdfs:label "Input Register"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excReadDeviceIdentification
+###  https://www.w3.org/ns/wot/binding/modbus#excReadDeviceIdentification
 :excReadDeviceIdentification rdf:type owl:NamedIndividual ,
                                       :ExceptionFunction ;
                              :hasCodeNumber 171 ;
@@ -418,7 +418,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                              rdfs:label "Exception Read Device Identification"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excReadDiscreteInputs
+###  https://www.w3.org/ns/wot/binding/modbus#excReadDiscreteInputs
 :excReadDiscreteInputs rdf:type owl:NamedIndividual ,
                                 :ExceptionFunction ;
                        :hasCodeNumber 130 ;
@@ -426,7 +426,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                        rdfs:label "Exception Read Discrete Inputs"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excReadMultipleHoldingRegisters
+###  https://www.w3.org/ns/wot/binding/modbus#excReadMultipleHoldingRegisters
 :excReadMultipleHoldingRegisters rdf:type owl:NamedIndividual ,
                                           :ExceptionFunction ;
                                  :hasCodeNumber 131 ;
@@ -434,7 +434,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                                  rdfs:label "Exception Read Multiple Holding Registers"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excReadMultipleInputRegisters
+###  https://www.w3.org/ns/wot/binding/modbus#excReadMultipleInputRegisters
 :excReadMultipleInputRegisters rdf:type owl:NamedIndividual ,
                                         :ExceptionFunction ;
                                :hasCodeNumber 132 ;
@@ -442,7 +442,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                                rdfs:label "Exception Read Multiple Input Registers"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excReadSingleCoils
+###  https://www.w3.org/ns/wot/binding/modbus#excReadSingleCoils
 :excReadSingleCoils rdf:type owl:NamedIndividual ,
                              :ExceptionFunction ;
                     :hasCodeNumber 129 ;
@@ -450,7 +450,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                     rdfs:label "Exception Read Single Coils"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excWriteMultipleCoils
+###  https://www.w3.org/ns/wot/binding/modbus#excWriteMultipleCoils
 :excWriteMultipleCoils rdf:type owl:NamedIndividual ,
                                 :ExceptionFunction ;
                        :hasCodeNumber 143 ;
@@ -458,7 +458,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                        rdfs:label "Exception Write Multiple Coils"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excWriteMultipleHoldingRegisters
+###  https://www.w3.org/ns/wot/binding/modbus#excWriteMultipleHoldingRegisters
 :excWriteMultipleHoldingRegisters rdf:type owl:NamedIndividual ,
                                             :ExceptionFunction ;
                                    :hasCodeNumber 144 ;
@@ -466,7 +466,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                                    rdfs:label "Exception Write Multiple Holding Register"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excWriteSingleCoil
+###  https://www.w3.org/ns/wot/binding/modbus#excWriteSingleCoil
 :excWriteSingleCoil rdf:type owl:NamedIndividual ,
                              :ExceptionFunction ;
                     :hasCodeNumber 133 ;
@@ -474,7 +474,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                     rdfs:label "Exception Write Single Coil"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#excWriteSingleHoldingRegister
+###  https://www.w3.org/ns/wot/binding/modbus#excWriteSingleHoldingRegister
 :excWriteSingleHoldingRegister rdf:type owl:NamedIndividual ,
                                         :ExceptionFunction ;
                                :hasCodeNumber 134 ;
@@ -482,7 +482,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                                rdfs:label "Exception Write Single Holding Register"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#readCoil
+###  https://www.w3.org/ns/wot/binding/modbus#readCoil
 :readCoil rdf:type owl:NamedIndividual ,
                    :FunctionCode ;
           :readFrom :Coil ;
@@ -491,7 +491,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
           rdfs:label "Read Coils"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#readDeviceIdentification
+###  https://www.w3.org/ns/wot/binding/modbus#readDeviceIdentification
 :readDeviceIdentification rdf:type owl:NamedIndividual ,
                                    :FunctionCode ;
                           :hasCodeNumber 43 ;
@@ -499,7 +499,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                           rdfs:label "Read Device Identification"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#readDiscreteInput
+###  https://www.w3.org/ns/wot/binding/modbus#readDiscreteInput
 :readDiscreteInput rdf:type owl:NamedIndividual ,
                             :FunctionCode ;
                    :readFrom :DiscreteInput ;
@@ -508,7 +508,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                    rdfs:label "Read Discrete Inputs"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#readHoldingRegisters
+###  https://www.w3.org/ns/wot/binding/modbus#readHoldingRegisters
 :readHoldingRegisters rdf:type owl:NamedIndividual ,
                                :FunctionCode ;
                       :readFrom :HoldingRegister ;
@@ -517,7 +517,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                       rdfs:label "Read Multiple Holding Registers"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#readInputRegisters
+###  https://www.w3.org/ns/wot/binding/modbus#readInputRegisters
 :readInputRegisters rdf:type owl:NamedIndividual ,
                              :FunctionCode ;
                     :readFrom :InputRegister ;
@@ -526,7 +526,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                     rdfs:label "Read Multiple Input Registers"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#writeMultipleCoils
+###  https://www.w3.org/ns/wot/binding/modbus#writeMultipleCoils
 :writeMultipleCoils rdf:type owl:NamedIndividual ,
                              :FunctionCode ;
                     :writesOn :Coil ;
@@ -535,7 +535,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                     rdfs:label "Write Multiple Coils"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#writeMultipleHoldingRegisters
+###  https://www.w3.org/ns/wot/binding/modbus#writeMultipleHoldingRegisters
 :writeMultipleHoldingRegisters rdf:type owl:NamedIndividual ,
                                         :FunctionCode ;
                                :writesOn :HoldingRegister ;
@@ -544,7 +544,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                                rdfs:label "Write Multiple Holding Registers"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#writeSingleCoil
+###  https://www.w3.org/ns/wot/binding/modbus#writeSingleCoil
 :writeSingleCoil rdf:type owl:NamedIndividual ,
                           :FunctionCode ;
                  :writesOn :Coil ;
@@ -553,7 +553,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                  rdfs:label "Write Single Coil"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus#writeSingleHoldingRegister
+###  https://www.w3.org/ns/wot/binding/modbus#writeSingleHoldingRegister
 :writeSingleHoldingRegister rdf:type owl:NamedIndividual ,
                                      :FunctionCode ;
                             :writesOn :HoldingRegister ;
@@ -561,7 +561,7 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                             rdfs:comment "Write Single Holding Register (16-bit access). Writes a single holding register. In the Modicon reference notation, holding registers are conventionally numbered 40001-49999."@en ;
                             rdfs:label "Write Single Holding Register"@en .
 
-###  https://www.w3.org/2019/wot/modbus#readFileRecord
+###  https://www.w3.org/ns/wot/binding/modbus#readFileRecord
 :readFileRecord rdf:type owl:NamedIndividual ,
                                      :FunctionCode ;
                              # :readFrom :readFileRecord ; //  tbd
@@ -570,48 +570,48 @@ The data request field may be nonexistent (zero length) in certain kind of reque
                             rdfs:label "Read File Record"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus/errorCode#01
-<https://www.w3.org/2019/wot/modbus/errorCode#01> rdf:type owl:NamedIndividual ,
+###  https://www.w3.org/ns/wot/binding/modbus/errorCode#01
+<https://www.w3.org/ns/wot/binding/modbus/errorCode#01> rdf:type owl:NamedIndividual ,
                                                            :ResponseCode ;
                                                   :hasCodeNumber 1 ;
                                                   rdfs:comment "Function code received in the query is not recognized or allowed by slave"@en ;
                                                   rdfs:label "ILLEGAL FUNCTION"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus/errorCode#02
-<https://www.w3.org/2019/wot/modbus/errorCode#02> rdf:type owl:NamedIndividual ,
+###  https://www.w3.org/ns/wot/binding/modbus/errorCode#02
+<https://www.w3.org/ns/wot/binding/modbus/errorCode#02> rdf:type owl:NamedIndividual ,
                                                            :ResponseCode ;
                                                   :hasCodeNumber 2 ;
                                                   rdfs:comment "Data address of some or all the required entities are not allowed or do not exist in slave"@en ;
                                                   rdfs:label "ILLEGAL DATA ADDRESS"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus/errorCode#03
-<https://www.w3.org/2019/wot/modbus/errorCode#03> rdf:type owl:NamedIndividual ,
+###  https://www.w3.org/ns/wot/binding/modbus/errorCode#03
+<https://www.w3.org/ns/wot/binding/modbus/errorCode#03> rdf:type owl:NamedIndividual ,
                                                            :ResponseCode ;
                                                   :hasCodeNumber 3 ;
                                                   rdfs:comment "Value is not accepted by slave"@en ;
                                                   rdfs:label "ILLEGAL DATA VALUE"@en .
 
 
-###  https://www.w3.org/2019/wot/modbus/errorCode#04
-<https://www.w3.org/2019/wot/modbus/errorCode#04> rdf:type owl:NamedIndividual ,
+###  https://www.w3.org/ns/wot/binding/modbus/errorCode#04
+<https://www.w3.org/ns/wot/binding/modbus/errorCode#04> rdf:type owl:NamedIndividual ,
                                                            :ResponseCode ;
                                                   :hasCodeNumber 4 ;
                                                   rdfs:comment "An unrecoverable error occurred while the slave was attempting to perform the requested action"@en ;
                                                   rdfs:label "SLAVE DEVICE FAILURE" .
 
 
-###  https://www.w3.org/2019/wot/modbus/errorCode#05
-<https://www.w3.org/2019/wot/modbus/errorCode#05> rdf:type owl:NamedIndividual ,
+###  https://www.w3.org/ns/wot/binding/modbus/errorCode#05
+<https://www.w3.org/ns/wot/binding/modbus/errorCode#05> rdf:type owl:NamedIndividual ,
                                                            :ResponseCode ;
                                                   :hasCodeNumber 5 ;
                                                   rdfs:comment "The server has accepted the request and is processing it, but a long duration of time will be required to do so. This response is returned to prevent a timeout error from occurring in the client. The client can next issue a Poll Program Complete message to determine if processing is completed"@en ;
                                                   rdfs:label "ACKNOWLEDGE" .
 
 
-###  https://www.w3.org/2019/wot/modbus/errorCode#06
-<https://www.w3.org/2019/wot/modbus/errorCode#06> rdf:type owl:NamedIndividual ,
+###  https://www.w3.org/ns/wot/binding/modbus/errorCode#06
+<https://www.w3.org/ns/wot/binding/modbus/errorCode#06> rdf:type owl:NamedIndividual ,
                                                            :ResponseCode ;
                                                   :hasCodeNumber 6 ;
                                                   rdfs:comment "Slave is engaged in processing a long-duration command. Master should retry later "@en ;

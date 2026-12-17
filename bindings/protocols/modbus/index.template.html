@@ -64,6 +64,12 @@
             authors: ["Ege Korkan"],
             publisher: "W3C",
             date: "November 2025"
+          },
+          "MODBUS-SERIAL": {
+            title: "MODBUS over Serial Line Specification and Implementation Guide V1.02",
+            href: "https://www.modbus.org/file/secure/modbusoverserial.pdf",
+            publisher: "Modbus Organization",
+            date: "December 2006"
           }
         }
       };
@@ -117,12 +123,12 @@
         read any type of data in the Holdings Registers, including bits, bytes, strings, floats, etc.
       </p>
       <p>
-        Concretely, this document describes how WoT TDs can be used to describe devices that use the Modbus TCP
-        protocol. Other versions of Modbus can be incorporated into this document in the future. Particularly, this
-        document explains how to create valid URLs and Forms for the different operations that can be performed via the
-        Modbus TCP protocol. Developers are encouraged to use this document as an implementation guideline and as a
-        reference for the creation of their own binding implementations. The following sections will cover the URL
-        format, the vocabulary, and a list of Form examples.
+        Concretely, this document describes how WoT TDs can be used to describe devices that use the Modbus TCP protocol
+        or the Modbus RTU protocol on a serial line [[MODBUS-SERIAL]]. Other versions of Modbus, such as Modbus ASCII,
+        can be incorporated into this document in the future. Particularly, this document explains how to create valid
+        URLs and Forms for the different operations that can be performed via these protocols. Developers are encouraged
+        to use this document as an implementation guideline and as a reference for the creation of their own binding
+        implementations. The following sections will cover the URL format, the vocabulary, and a list of Form examples.
       </p>
     </section>
     <section id="conformance">
@@ -137,30 +143,111 @@
     </section>
     <section id="url">
       <h2>URL format</h2>
-      Historically different URL schemes have been used within the Modbus community such as <code>modbus+tcp://</code>,
-      <code>modbus+ascii://</code> and <code>modbus+rtu://</code>. Since this document focuses on the Modbus TCP
-      protocol, <code>modbus+tcp://</code> is the only valid URL scheme at the moment. The following shows the typical
-      structure of an URL of the Modbus TCP protocol:
-      <pre>
+      <p>
+        Historically different URL schemes have been used within the Modbus community such as
+        <code>modbus+tcp://</code>, <code>modbus+ascii://</code> and <code>modbus+rtu://</code>. Since this document
+        focuses on the Modbus TCP and Modbus RTU protocols, <code>modbus+tcp://</code> and <code>modbus+rtu://</code>
+        are the only valid URL schemes at the moment. Both protocols carry the same Modbus requests and responses, so
+        the
+        <a href="#vocabulary">vocabulary</a>, the <a href="#mappings">mappings</a>, and the examples of this document
+        apply to both of them; only the way the device is reached differs.
+      </p>
+      <section id="url-tcp">
+        <h3>Modbus TCP</h3>
+        <p>The following shows the typical structure of an URL of the Modbus TCP protocol:</p>
+        <pre>
             modbus+tcp://{deviceAddress}:{port}/{unitID}/{address}?quantity={?quantity}
-        </pre
-      >
+        </pre>
 
-      <p>Where:</p>
+        <p>Where:</p>
 
-      <ul>
-        <li><code>{deviceAddress}</code> is the IP address of the Modbus device</li>
-        <li><code>{port}</code> is the port of the Modbus device</li>
-        <li><code>{unitID}</code> is the unit ID of the Modbus device. See <a href="#vocabulary">vocabulary</a></li>
-        <li>
-          <code>{address}</code> is the address of the register/coil referenced in this URL. See
-          <a href="#vocabulary">vocabulary</a>
-        </li>
-        <li>
-          <code>{quantity}</code> the amount of registers/coils referenced in this URL. See
-          <a href="#vocabulary">vocabulary</a>
-        </li>
-      </ul>
+        <ul>
+          <li><code>{deviceAddress}</code> is the IP address of the Modbus device</li>
+          <li><code>{port}</code> is the port of the Modbus device</li>
+          <li><code>{unitID}</code> is the unit ID of the Modbus device. See <a href="#vocabulary">vocabulary</a></li>
+          <li>
+            <code>{address}</code> is the address of the register/coil referenced in this URL. See
+            <a href="#vocabulary">vocabulary</a>
+          </li>
+          <li>
+            <code>{quantity}</code> the amount of registers/coils referenced in this URL. See
+            <a href="#vocabulary">vocabulary</a>
+          </li>
+        </ul>
+      </section>
+      <section id="url-rtu">
+        <h3>Modbus RTU</h3>
+        <p>
+          Modbus RTU transmits the Modbus requests and responses in binary form over a serial line, typically an RS-485
+          bus that is shared by several devices [[MODBUS-SERIAL]]. A serial line has no means to negotiate its
+          parameters, so the URL carries them. The following shows the structure of an URL of the Modbus RTU protocol:
+        </p>
+        <pre>
+            modbus+rtu://{serialPort}/{baudRate}/{dataBits}/{parity}/{stopBits}/{unitID}/{address}?quantity={?quantity}
+        </pre>
+
+        <p>Where:</p>
+
+        <ul>
+          <li>
+            <code>{serialPort}</code> is the name of the serial interface of the Consumer through which the device is
+            reached, such as <code>COM3</code> on Windows or <code>ttyUSB0</code> on Linux, where it names the device
+            file <code>/dev/ttyUSB0</code>. Unlike a host name, the name is case-sensitive on some platforms, so a
+            Consumer MUST NOT change its case
+          </li>
+          <li>
+            <code>{baudRate}</code> is the transmission speed of the serial line in bits per second, such as
+            <code>9600</code> or <code>19200</code>. Modbus devices are required to support both, with
+            <code>19200</code> as their default [[MODBUS-SERIAL]]
+          </li>
+          <li>
+            <code>{dataBits}</code> is the number of data bits per character, <code>8</code> or <code>7</code>. The RTU
+            transmission mode uses 8 data bits [[MODBUS-SERIAL]], so a Thing Description SHOULD use <code>8</code>
+          </li>
+          <li>
+            <code>{parity}</code> is the parity of each character: <code>E</code> for even, <code>O</code> for odd,
+            <code>N</code> for none, <code>M</code> for mark, or <code>S</code> for space. Modbus devices use even
+            parity by default [[MODBUS-SERIAL]]
+          </li>
+          <li>
+            <code>{stopBits}</code> is the number of stop bits per character, <code>1</code>, <code>1.5</code>, or
+            <code>2</code>. Modbus devices use one stop bit with parity and two stop bits without parity, so that each
+            character has 11 bits [[MODBUS-SERIAL]]
+          </li>
+          <li>
+            <code>{unitID}</code> is the address of the Modbus device on the serial line. See
+            <a href="#vocabulary">vocabulary</a>
+          </li>
+          <li>
+            <code>{address}</code> is the address of the register/coil referenced in this URL. See
+            <a href="#vocabulary">vocabulary</a>
+          </li>
+          <li>
+            <code>{quantity}</code> the amount of registers/coils referenced in this URL. See
+            <a href="#vocabulary">vocabulary</a>
+          </li>
+        </ul>
+        <p>
+          All serial line parameters are required, because every device on a serial line has to use the same settings
+          and a Consumer cannot detect them. When a Thing Description places the serial line and the unit ID in
+          <code>base</code>, as in [[[#full-td-rtu]]], the <code>base</code> MUST end with <code>/</code>, so that
+          relative Form <code>href</code> values resolve to an address after the unit ID [[RFC3986]].
+        </p>
+        <p>
+          On a serial line, the unit ID is the only way to tell devices apart. Individual devices have the unit IDs 1 to
+          247, and the unit IDs 248 to 255 are reserved and MUST NOT be used. The unit ID 0 is the broadcast address:
+          every device on the line executes a broadcast request, and none of them replies [[MODBUS-SERIAL]]. A Form with
+          the unit ID 0 MUST therefore only carry the operations <code>writeproperty</code> and
+          <code>invokeaction</code>, and a Consumer MUST NOT wait for a response to it.
+        </p>
+        <p>
+          A serial line is a single-master bus on which only one request can be outstanding at a time. Several Things
+          can be reached through the same serial interface, each with its own unit ID. Thing Descriptions that name the
+          same <code>{serialPort}</code> MUST use the same baud rate, data bits, parity, and stop bits, and a Consumer
+          MUST send the requests for all of these Things one after the other, waiting for the response or the timeout of
+          each request before sending the next one.
+        </p>
+      </section>
 
       <p>For the full syntax see [[[#abnf]]].</p>
     </section>
@@ -606,12 +693,125 @@
               }
               </pre
       >
+      The same Forms describe a device that is reached through Modbus RTU. Only the URL differs, as
+      [[[#example-read-holding-rtu]]] shows for the address <code>0</code> of the device with the unit ID
+      <code>17</code> on the serial interface <code>COM3</code>, at 19200 bits per second with 8 data bits, even parity,
+      and one stop bit.
+      <pre id="example-read-holding-rtu" class="example" title="Read 2 holding registers through Modbus RTU">
+            {
+                "href": "modbus+rtu://COM3/19200/8/E/1/17/0?quantity=2",
+                "op": [
+                    "readproperty"
+                ],
+                "modv:entity": "HoldingRegister",
+                "modv:type": "xsd:float",
+                "contentType": "application/octet-stream"
+            }
+        </pre
+      >
+      [[[#full-td-rtu]]] shows a complete energy meter that is connected to the serial interface <code>ttyUSB1</code> of
+      a gateway, with the unit ID <code>1</code>, at 9600 bits per second with 8 data bits, even parity, and one stop
+      bit. Its measurements are 32-bit floating point values in pairs of holding registers.
+      <pre id="full-td-rtu" class="example" title="A complete Modbus RTU TD example">
+                {
+                  "@context": [
+                      "https://www.w3.org/2022/wot/td/v1.1",
+                      {
+                          "modv": "https://www.w3.org/2019/wot/modbus"
+                      }
+                  ],
+                  "title": "EnergyMeter",
+                  "description": "A three-phase energy meter on an RS-485 line.",
+                  "id": "urn:dev:ModbusRTUThing",
+                  "securityDefinitions": {
+                      "nosec_sc": {
+                          "scheme": "nosec"
+                      }
+                  },
+                  "security": "nosec_sc",
+                  "base": "modbus+rtu://ttyUSB1/9600/8/E/1/1/",
+                  "properties": {
+                      "voltageL1N": {
+                          "title": "Voltage L1-N",
+                          "type": "number",
+                          "unit": "V",
+                          "readOnly": true,
+                          "observable": true,
+                          "forms": [
+                              {
+                                  "op": [
+                                      "readproperty",
+                                      "observeproperty"
+                                  ],
+                                  "href": "1?quantity=2",
+                                  "modv:entity": "HoldingRegister",
+                                  "modv:type": "xsd:float",
+                                  "modv:mostSignificantByte": true,
+                                  "modv:pollingTime": 2000,
+                                  "contentType": "application/octet-stream"
+                              }
+                          ]
+                      },
+                      "currentL1": {
+                          "title": "Current L1",
+                          "type": "number",
+                          "unit": "A",
+                          "readOnly": true,
+                          "observable": true,
+                          "forms": [
+                              {
+                                  "op": [
+                                      "readproperty",
+                                      "observeproperty"
+                                  ],
+                                  "href": "13?quantity=2",
+                                  "modv:entity": "HoldingRegister",
+                                  "modv:type": "xsd:float",
+                                  "modv:mostSignificantByte": true,
+                                  "modv:pollingTime": 2000,
+                                  "contentType": "application/octet-stream"
+                              }
+                          ]
+                      },
+                      "totalActivePower": {
+                          "title": "Total active power",
+                          "type": "number",
+                          "unit": "W",
+                          "readOnly": true,
+                          "observable": true,
+                          "forms": [
+                              {
+                                  "op": [
+                                      "readproperty",
+                                      "observeproperty"
+                                  ],
+                                  "href": "65?quantity=2",
+                                  "modv:entity": "HoldingRegister",
+                                  "modv:type": "xsd:float",
+                                  "modv:mostSignificantByte": true,
+                                  "modv:pollingTime": 2000,
+                                  "contentType": "application/octet-stream"
+                              }
+                          ]
+                      }
+                  }
+              }
+              </pre
+      >
     </section>
     <section class="appendix" id="abnf">
       <h2>Modbus URL ABNF syntax</h2>
       <p>The following describes the [[[#url]]] using [[[RFC2234]]] with reference to [[[uri]]] specification.</p>
       <pre class="syntax">
-            MODBUS-URI = "modbus+tcp://" authority path-modbus [ "?quantity=" quantity ]
+            MODBUS-URI = MODBUS-TCP-URI / MODBUS-RTU-URI
+            MODBUS-TCP-URI = "modbus+tcp://" authority path-modbus [ "?quantity=" quantity ]
+            MODBUS-RTU-URI = "modbus+rtu://" serial-port serial-parameters path-modbus [ "?quantity=" quantity ]
+            serial-port = 1*( unreserved / pct-encoded / sub-delims )
+            serial-parameters = "/" baud-rate "/" data-bits "/" parity "/" stop-bits
+            baud-rate = 1*DIGIT
+            data-bits = "7" / "8"
+            parity = "N" / "E" / "O" / "M" / "S"
+            stop-bits = "1" / "1.5" / "2"
             path-modbus = "/" unitID "/" address
             unitID=1*DIGIT
             address=1*DIGIT

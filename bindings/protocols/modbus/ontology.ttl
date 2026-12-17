@@ -163,7 +163,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
 :hasPollingTime rdf:type owl:DatatypeProperty ;
                 rdfs:domain :Request ;
                 rdfs:range xsd:unsignedInt ;
-                rdfs:comment "Modbus TCP maximum polling rate. The Modbus specification does not define a maximum or minimum allowed polling rate, however specific implementations might introduce such limits. Defined as integer of milliseconds." ;
+                rdfs:comment "Modbus maximum polling rate. The Modbus specification does not define a maximum or minimum allowed polling rate, however specific implementations might introduce such limits. Defined as integer of milliseconds." ;
                 rdfs:label "hasPollingTime"@en .
 
 
@@ -187,7 +187,7 @@ binding:assignment rdf:type owl:AnnotationProperty .
 :hasUnitID rdf:type owl:DatatypeProperty ;
            rdfs:domain :Request ;
            rdfs:range xsd:unsignedByte ;
-           rdfs:comment "Sometimes also called the Slave or Server ID, the Unit ID is technically not needed for ModbusTCP, since the IP-address works as unique identifier, but for compatibility reasons it MUST be included. Mostly between 1 and 247 but 255 is technically possible" ;
+           rdfs:comment "Sometimes also called the Slave or Server ID, the Unit ID is technically not needed for ModbusTCP, since the IP-address works as unique identifier, but for compatibility reasons it MUST be included. Mostly between 1 and 247 but 255 is technically possible. For Modbus RTU, the Unit ID is the address of the device on the serial line and MUST be between 1 and 247, or 0 for a broadcast write to all devices on the line" ;
            rdfs:label "hasUnitID"@en .
 
 

@@ -1,0 +1,505 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "anyOf": [
+    {
+      "$ref": "https://www.w3.org/2022/wot/td-schema/v1.1"
+    }
+  ],
+  "definitions": {
+    "matterType": {
+      "type": "string",
+      "enum": [
+        "matterv:bool",
+        "matterv:uint8",
+        "matterv:uint16",
+        "matterv:uint24",
+        "matterv:uint32",
+        "matterv:uint40",
+        "matterv:uint48",
+        "matterv:uint56",
+        "matterv:uint64",
+        "matterv:int8",
+        "matterv:int16",
+        "matterv:int24",
+        "matterv:int32",
+        "matterv:int40",
+        "matterv:int48",
+        "matterv:int56",
+        "matterv:int64",
+        "matterv:single",
+        "matterv:double",
+        "matterv:enum8",
+        "matterv:enum16",
+        "matterv:map8",
+        "matterv:map16",
+        "matterv:map32",
+        "matterv:map64",
+        "matterv:string",
+        "matterv:octstr",
+        "matterv:struct",
+        "matterv:list"
+      ]
+    },
+    "matterForm": {
+      "type": "object",
+      "properties": {
+        "href": {
+          "type": "string",
+          "format": "uri-reference",
+          "pattern": "(^|/)([0-9]+|0x[0-9A-Fa-f]+)/([0-9]+|0x[0-9A-Fa-f]+)/(attributes|commands|events)/([0-9]+|0x[0-9A-Fa-f]+)$"
+        },
+        "contentType": {
+          "const": "application/octet-stream"
+        },
+        "op": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "readproperty",
+              "writeproperty",
+              "observeproperty",
+              "unobserveproperty",
+              "invokeaction",
+              "subscribeevent",
+              "unsubscribeevent"
+            ]
+          }
+        },
+        "matterv:type": {
+          "$ref": "#/definitions/matterType"
+        },
+        "matterv:service": {
+          "type": "string",
+          "enum": ["Read", "Write", "Subscribe", "Invoke"]
+        },
+        "matterv:minInterval": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "matterv:maxInterval": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65535
+        },
+        "matterv:pollingTime": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "matterv:timedRequest": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        },
+        "matterv:fabricFiltered": {
+          "type": "boolean"
+        },
+        "matterv:scale": {
+          "type": "number",
+          "not": {
+            "const": 0
+          }
+        },
+        "matterv:offset": {
+          "type": "number"
+        }
+      },
+      "required": ["href", "op", "contentType"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "href": {
+                "pattern": "/attributes/"
+              }
+            }
+          },
+          "then": {
+            "required": ["matterv:type"],
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["readproperty", "writeproperty", "observeproperty", "unobserveproperty"]
+                }
+              },
+              "matterv:service": {
+                "enum": ["Read", "Write", "Subscribe"]
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "href": {
+                "pattern": "/commands/"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "const": "invokeaction"
+                }
+              },
+              "matterv:service": {
+                "const": "Invoke"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["matterv:type"]
+                },
+                {
+                  "required": ["matterv:scale"]
+                },
+                {
+                  "required": ["matterv:offset"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "href": {
+                "pattern": "/events/"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["subscribeevent", "unsubscribeevent"]
+                }
+              },
+              "matterv:service": {
+                "const": "Subscribe"
+              }
+            },
+            "not": {
+              "anyOf": [
+                {
+                  "required": ["matterv:type"]
+                },
+                {
+                  "required": ["matterv:scale"]
+                },
+                {
+                  "required": ["matterv:offset"]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "unobserveproperty"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "observeproperty"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "unsubscribeevent"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "subscribeevent"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": ["matterv:minInterval"]
+              },
+              {
+                "required": ["matterv:maxInterval"]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["observeproperty", "unobserveproperty", "subscribeevent", "unsubscribeevent"]
+                }
+              },
+              "matterv:service": {
+                "const": "Subscribe"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["matterv:pollingTime"]
+          },
+          "then": {
+            "required": ["matterv:service"],
+            "properties": {
+              "matterv:service": {
+                "const": "Read"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["matterv:timedRequest"]
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["writeproperty", "invokeaction"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["matterv:service"],
+            "properties": {
+              "matterv:service": {
+                "const": "Read"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["readproperty", "observeproperty", "unobserveproperty"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["matterv:service"],
+            "properties": {
+              "matterv:service": {
+                "const": "Write"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "const": "writeproperty"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["matterv:service"],
+            "properties": {
+              "matterv:service": {
+                "const": "Subscribe"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["observeproperty", "unobserveproperty", "subscribeevent", "unsubscribeevent"]
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "absoluteMatterForm": {
+      "if": {
+        "required": ["href"],
+        "properties": {
+          "href": {
+            "type": "string",
+            "pattern": "^matter://"
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "href": {
+                "pattern": "^matter://[0-9A-Fa-f]{16}-[0-9A-Fa-f]{16}/"
+              }
+            }
+          },
+          {
+            "$ref": "#/definitions/matterForm"
+          }
+        ]
+      }
+    },
+    "relativeForm": {
+      "if": {
+        "required": ["href"],
+        "properties": {
+          "href": {
+            "type": "string",
+            "not": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:"
+            }
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/definitions/matterForm"
+      }
+    },
+    "absoluteMatterAffordances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/absoluteMatterForm"
+            }
+          }
+        }
+      }
+    },
+    "relativeAffordances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/relativeForm"
+            }
+          }
+        }
+      }
+    },
+    "absoluteMatterForms": {
+      "properties": {
+        "properties": {
+          "$ref": "#/definitions/absoluteMatterAffordances"
+        },
+        "actions": {
+          "$ref": "#/definitions/absoluteMatterAffordances"
+        },
+        "events": {
+          "$ref": "#/definitions/absoluteMatterAffordances"
+        }
+      }
+    },
+    "relativeForms": {
+      "properties": {
+        "properties": {
+          "$ref": "#/definitions/relativeAffordances"
+        },
+        "actions": {
+          "$ref": "#/definitions/relativeAffordances"
+        },
+        "events": {
+          "$ref": "#/definitions/relativeAffordances"
+        }
+      }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "@context": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "required": ["matterv"],
+        "properties": {
+          "matterv": {
+            "type": "string",
+            "const": "https://www.w3.org/2026/wot/matter"
+          }
+        }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/definitions/absoluteMatterForms"
+    },
+    {
+      "if": {
+        "required": ["base"],
+        "properties": {
+          "base": {
+            "type": "string",
+            "pattern": "^matter://"
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "base": {
+                "pattern": "^matter://[0-9A-Fa-f]{16}-[0-9A-Fa-f]{16}/?$"
+              },
+              "securityDefinitions": {
+                "additionalProperties": {
+                  "properties": {
+                    "scheme": {
+                      "not": {
+                        "const": "nosec"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          {
+            "$ref": "#/definitions/relativeForms"
+          }
+        ]
+      }
+    }
+  ]
+}

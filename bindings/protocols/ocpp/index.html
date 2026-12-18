@@ -1,0 +1,1335 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="https://www.w3.org/Tools/respec/respec-w3c" class="remove"></script>
+    <script class="remove">
+      var respecConfig = {
+        specStatus: "ED",
+        group: "wg/wot",
+        editors: [
+          {
+            name: "Erich Barnstedt",
+            company: "Microsoft",
+            companyURL: "https://www.microsoft.com"
+          }
+        ],
+        edDraftURI: "https://w3c.github.io/wot-binding-templates/bindings/protocols/ocpp/",
+        shortName: "wot-ocpp-binding",
+        github: "https://github.com/w3c/wot-binding-templates",
+        localBiblio: {
+          "WOT-BINDING-REGISTRY": {
+            title: "Web of Things (WoT) Binding Registry",
+            href: "https://w3c.github.io/wot-binding-registry/",
+            authors: ["Ege Korkan"],
+            publisher: "W3C",
+            date: "November 2025"
+          },
+          "OCPP-16": {
+            title:
+              "Open Charge Point Protocol 1.6, Edition 2, including OCPP-J 1.6 and Improved security for OCPP 1.6-J",
+            href: "https://openchargealliance.org/protocols/open-charge-point-protocol/",
+            publisher: "Open Charge Alliance"
+          },
+          "OCPP-201": {
+            title: "Open Charge Point Protocol 2.0.1",
+            href: "https://openchargealliance.org/protocols/open-charge-point-protocol/",
+            publisher: "Open Charge Alliance"
+          },
+          "OCPP-21": {
+            title: "Open Charge Point Protocol 2.1",
+            href: "https://openchargealliance.org/protocols/open-charge-point-protocol/",
+            publisher: "Open Charge Alliance",
+            date: "January 2025"
+          },
+          "UA-EDGETRANSLATOR-OCPP": {
+            title: "OPC Foundation UA Edge Translator, OCPP protocol driver",
+            href: "https://github.com/OPCFoundation/UA-EdgeTranslator/tree/main/ProtocolDrivers/OCPP",
+            publisher: "OPC Foundation"
+          }
+        },
+        otherLinks: [
+          {
+            key: "WoT Binding Registry",
+            data: [
+              {
+                value: "Web of Things (WoT) Binding Registry",
+                href: "https://w3c.github.io/wot-binding-registry/"
+              }
+            ]
+          },
+          {
+            key: "Bindings Section of the TD Specification",
+            data: [
+              {
+                value: "Explanation of the binding mechanism",
+                href: "https://w3c.github.io/wot-thing-description/#bindings"
+              }
+            ]
+          },
+          {
+            key: "JSON Schema",
+            data: [
+              {
+                value: "OCPP JSON Schema",
+                href: "ocpp.schema.json"
+              }
+            ]
+          }
+        ]
+      };
+    </script>
+    <title>Web of Things (WoT) OCPP Binding</title>
+  </head>
+
+  <body>
+    <section id="abstract">
+      <p>
+        This Web of Things (WoT) protocol binding provides guidance for the Open Charge Point Protocol (OCPP) of the
+        Open Charge Alliance, covering charging stations for electric vehicles that communicate with OCPP-J 1.6, OCPP
+        2.0.1, or OCPP 2.1 over WebSocket.
+      </p>
+      <p>The binding defines:</p>
+      <ul>
+        <li>
+          the <code>ocpp</code> URI scheme used to identify a charging station by its identity, and the term that
+          carries the OCPP version it uses;
+        </li>
+        <li>the connection prerequisites a Consumer, acting as the Charging Station Management System, needs;</li>
+        <li>the addressing of OCPP messages in WoT Forms;</li>
+        <li>properties that expose the state reported by a charging station and its configuration variables;</li>
+        <li>the security profiles of OCPP and their representation in a Thing Description; and</li>
+        <li>mappings between WoT operations and OCPP messages.</li>
+      </ul>
+      <p>This protocol binding is not an Open Charge Alliance specification.</p>
+    </section>
+
+    <section id="sotd">
+      <p><em>This document is a work in progress.</em></p>
+      <p>
+        This initial version of the binding covers the monitoring and remote control of charging stations, that is,
+        reading the status and meter values they report, reading and writing their configuration, invoking the messages
+        that a Charging Station Management System sends to them, and subscribing to the messages they send. It is
+        informed by the OCPP driver of the OPC Foundation UA Edge Translator [[UA-EDGETRANSLATOR-OCPP]]. The business
+        logic of a Charging Station Management System, such as authorization and billing, is outside its scope.
+      </p>
+    </section>
+
+    <section id="introduction">
+      <h2>Introduction</h2>
+      <p>
+        OCPP is the protocol between a charging station and its Charging Station Management System (CSMS), which OCPP
+        1.6 calls the Central System [[OCPP-16]] [[OCPP-201]] [[OCPP-21]]. The charging station opens a WebSocket
+        connection [[RFC6455]] to the CSMS and identifies itself by its <em>charging station identity</em> in the
+        WebSocket URL. Both sides then send requests over that connection: the charging station reports its state, for
+        example with StatusNotification and MeterValues, and the CSMS controls the charging station, for example with
+        Reset or RequestStartTransaction. A charging station has one or more EVSEs, the parts that can charge one
+        vehicle at a time, and each EVSE has one or more connectors; OCPP 1.6 only knows connectors.
+      </p>
+      <p>
+        Unlike most protocol bindings, the Consumer of a Thing Description for a charging station is the server: it acts
+        as the CSMS and waits for the charging station to connect. A Thing Description [[WOT-THING-DESCRIPTION]]
+        therefore identifies the charging station by its identity, not by a network location, and describes the messages
+        that the Consumer can send to it or receive from it.
+      </p>
+      <p>The following topics are outside the initial scope:</p>
+      <ul>
+        <li>
+          the responses of the CSMS to requests of the charging station, such as the authorization of an ID token, which
+          are business logic of the CSMS;
+        </li>
+        <li>OCPP 1.5 and earlier, OCPP 2.0, and the SOAP transport of OCPP 1.6;</li>
+        <li>certificate management, ISO 15118 Plug &amp; Charge, and the installation of certificates;</li>
+        <li>firmware updates and the upload of diagnostics and logs, beyond invoking the messages that start them;</li>
+        <li>monitoring of configuration variables with SetVariableMonitoring; and</li>
+        <li>local authorization lists, reservations, and tariffs, beyond invoking the messages that manage them.</li>
+      </ul>
+    </section>
+
+    <section id="conformance">
+      <p>
+        A Thing Description conforms to this binding when all Forms using the <code>ocpp</code> scheme follow the
+        normative requirements in this document.
+      </p>
+      <p>An implementation conforms to this binding when it:</p>
+      <ol>
+        <li>recognizes the <code>ocpp</code> URI scheme;</li>
+        <li>resolves relative Form <code>href</code> values against the Thing Description <code>base</code> URI;</li>
+        <li>acts as a CSMS that accepts the connection of the charging station with the declared OCPP version;</li>
+        <li>supports the operation mappings it advertises; and</li>
+        <li>applies the declared security profile.</li>
+      </ol>
+    </section>
+
+    <section id="uri-scheme">
+      <h2>URI Scheme and Addressing</h2>
+
+      <section id="endpoint-uri">
+        <h3>Charging Station URI</h3>
+        <p>A charging station is identified by an <code>ocpp</code> URI that names its charging station identity:</p>
+        <pre class="nohighlight">
+ocpp-URI  = "ocpp://" identity "/"
+identity  = 1*( unreserved / pct-encoded / "*" / "+" / "=" )
+        </pre>
+        <p>
+          Where <code>identity</code> is the charging station identity, as it appears in the last path segment of the
+          WebSocket URL that the charging station connects to. OCPP 2.0.1 and 2.1 allow up to 48 characters of the set
+          <code>a-z</code>, <code>A-Z</code>, <code>0-9</code>, <code>*</code>, <code>-</code>, <code>_</code>,
+          <code>=</code>, <code>+</code>, <code>|</code>, <code>@</code>, and <code>.</code> [[OCPP-201]]. The
+          characters <code>|</code> and <code>@</code> are not allowed in a URI authority and MUST be percent-encoded as
+          <code>%7C</code> and <code>%40</code> [[RFC3986]]. An implementation MUST percent-decode the identity before
+          it compares it with the identity of a connected charging station.
+        </p>
+        <p>
+          Generic URI processing [[RFC3986]] treats the authority as case-insensitive, while OCPP treats the identity as
+          a case-sensitive string. An implementation MUST NOT normalize the case of the identity, and operators SHOULD
+          NOT assign identities that differ only in case.
+        </p>
+        <p>
+          The URI identifies the charging station, not a network endpoint: the charging station connects to the
+          Consumer, and the Consumer never connects to the charging station. A Thing Description SHOULD place the URI in
+          <code>base</code> and use relative addresses in individual Forms.
+        </p>
+        <pre class="example json" title="Charging station in base">
+{
+  "base": "ocpp://CS-0042/",
+  "ocppv:version": "2.0.1"
+}
+        </pre>
+      </section>
+
+      <section id="connection">
+        <h3>Connection</h3>
+        <p>
+          The Consumer acts as the CSMS. The WebSocket URL of the CSMS, such as
+          <code>wss://csms.example.com/ocpp</code>, is configured in the charging station, which appends its identity as
+          the last path segment when it connects. The URL, the port, and the TLS server certificate of the CSMS are
+          configuration of the Consumer and are not carried in a Thing Description.
+        </p>
+        <p>
+          The charging station offers the OCPP version in the WebSocket subprotocol. A Thing Description gives the OCPP
+          version that its Forms are written for with the term <code>ocppv:version</code>, because the names and
+          payloads of the messages differ between the versions. A Consumer MUST only apply the Forms of a Thing
+          Description to a connection on which the subprotocol of that version was negotiated:
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th><code>ocppv:version</code></th>
+              <th>WebSocket subprotocol</th>
+              <th>Specification</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>1.6</code></td>
+              <td><code>ocpp1.6</code></td>
+              <td>[[OCPP-16]]</td>
+            </tr>
+            <tr>
+              <td><code>2.0.1</code></td>
+              <td><code>ocpp2.0.1</code></td>
+              <td>[[OCPP-201]]</td>
+            </tr>
+            <tr>
+              <td><code>2.1</code></td>
+              <td><code>ocpp2.1</code></td>
+              <td>[[OCPP-21]]</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          While the charging station is not connected, operations that send a message to it fail, and operations that
+          return the state it reported use the state of the last connection, see
+          <a href="#state-messages">State Messages</a>.
+        </p>
+      </section>
+
+      <section id="message-address">
+        <h3>Message Address</h3>
+        <p>The resolved Form target identifies one OCPP message, by its action name:</p>
+        <pre class="nohighlight">
+ocpp-message-URI = ocpp-URI action
+action           = ALPHA *( ALPHA / DIGIT )
+        </pre>
+        <p>
+          The <code>action</code> is the name of the OCPP message as it appears in the RPC frames of OCPP-J, without the
+          suffixes <code>Request</code> and <code>Response</code>, such as <code>StatusNotification</code> or
+          <code>Reset</code>. It MUST be the name of a message of the declared OCPP version. Every message has a
+          direction: the charging station initiates some messages, the CSMS others, and a few, such as
+          <code>DataTransfer</code>, are initiated by both. The direction determines the operations a Form may carry,
+          see <a href="#default-mappings">Default Mappings</a>.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Version</th>
+              <th>Initiated by the charging station (examples)</th>
+              <th>Initiated by the CSMS (examples)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>1.6</code></td>
+              <td>
+                <code>Authorize</code>, <code>BootNotification</code>, <code>Heartbeat</code>, <code>MeterValues</code>,
+                <code>StartTransaction</code>, <code>StatusNotification</code>, <code>StopTransaction</code>,
+                <code>FirmwareStatusNotification</code>, <code>DiagnosticsStatusNotification</code>
+              </td>
+              <td>
+                <code>ChangeAvailability</code>, <code>ChangeConfiguration</code>, <code>ClearCache</code>,
+                <code>GetConfiguration</code>, <code>RemoteStartTransaction</code>, <code>RemoteStopTransaction</code>,
+                <code>Reset</code>, <code>SetChargingProfile</code>, <code>TriggerMessage</code>,
+                <code>UnlockConnector</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>2.0.1</code>, <code>2.1</code></td>
+              <td>
+                <code>Authorize</code>, <code>BootNotification</code>, <code>Heartbeat</code>, <code>MeterValues</code>,
+                <code>NotifyEvent</code>, <code>NotifyReport</code>, <code>SecurityEventNotification</code>,
+                <code>StatusNotification</code>, <code>TransactionEvent</code>
+              </td>
+              <td>
+                <code>ChangeAvailability</code>, <code>ClearCache</code>, <code>GetBaseReport</code>,
+                <code>GetTransactionStatus</code>, <code>GetVariables</code>, <code>RequestStartTransaction</code>,
+                <code>RequestStopTransaction</code>, <code>Reset</code>, <code>SetChargingProfile</code>,
+                <code>SetVariables</code>, <code>TriggerMessage</code>, <code>UnlockConnector</code>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <pre class="example json" title="Relative Form target">
+{
+  "href": "StatusNotification",
+  "op": ["readproperty", "observeproperty"],
+  "contentType": "application/json",
+  "ocppv:evseId": 1,
+  "ocppv:connectorId": 1
+}
+        </pre>
+        <p>
+          When the Thing Description contains <code>"base": "ocpp://CS-0042/"</code>, the resolved target is
+          <code>ocpp://CS-0042/StatusNotification</code>.
+        </p>
+      </section>
+    </section>
+
+    <section id="vocabulary">
+      <h2>OCPP Vocabulary</h2>
+      <p>
+        The examples use the prefix <code>ocppv</code> for the provisional namespace. The prefix intentionally differs
+        from the <code>ocpp</code> URI scheme name so that vocabulary terms are not confused with the scheme.
+      </p>
+      <pre class="example json" title="Vocabulary prefix">
+{
+  "ocppv": "https://www.w3.org/2026/wot/ocpp"
+}
+      </pre>
+      <p>The namespace URI is provisional. It does not imply that a vocabulary is published at that location.</p>
+
+      <section id="thing-terms">
+        <h3>Thing Terms</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Vocabulary term</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ocppv:version</code></td>
+              <td>
+                OCPP version that the Forms of the Thing Description are written for, see
+                <a href="#connection">Connection</a>.
+              </td>
+              <td>required</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, one of <code>1.6</code>, <code>2.0.1</code>, or <code>2.1</code>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="form-terms">
+        <h3>Form Terms</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Vocabulary term</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>ocppv:evseId</code></td>
+              <td>
+                EVSE that the Form refers to, with <code>0</code> for the charging station as a whole. OCPP 2.0.1 and
+                2.1 only.
+              </td>
+              <td>see <a href="#state-messages">State Messages</a> and <a href="#variables">Variables</a></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#nonNegativeInteger"
+                  ><code>nonNegativeInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:connectorId</code></td>
+              <td>
+                Connector that the Form refers to. In OCPP 1.6, the connector of the charging station, with
+                <code>0</code> for the charging station as a whole; in OCPP 2.0.1 and 2.1, the connector of the EVSE
+                given by <code>ocppv:evseId</code>, starting at <code>1</code>.
+              </td>
+              <td>see <a href="#state-messages">State Messages</a> and <a href="#variables">Variables</a></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#nonNegativeInteger"
+                  ><code>nonNegativeInteger</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:measurand</code></td>
+              <td>Measurand of the sampled value that a MeterValues Form selects.</td>
+              <td>optional, default <code>Energy.Active.Import.Register</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, a measurand of the declared OCPP version, such as <code>Power.Active.Import</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:phase</code></td>
+              <td>Phase of the sampled value that a MeterValues Form selects.</td>
+              <td>optional, absent for a value without phase</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, one of <code>L1</code>, <code>L2</code>, <code>L3</code>, <code>N</code>, <code>L1-N</code>,
+                <code>L2-N</code>, <code>L3-N</code>, <code>L1-L2</code>, <code>L2-L3</code>, or <code>L3-L1</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:component</code></td>
+              <td>Name of the component of a variable in the device model. OCPP 2.0.1 and 2.1 only.</td>
+              <td>required on GetVariables and SetVariables Forms of properties</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:componentInstance</code></td>
+              <td>Instance of the component, when the component has several instances.</td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:variable</code></td>
+              <td>Name of the variable in the device model. OCPP 2.0.1 and 2.1 only.</td>
+              <td>required on GetVariables and SetVariables Forms of properties</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:variableInstance</code></td>
+              <td>Instance of the variable, when the variable has several instances.</td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:attributeType</code></td>
+              <td>Attribute of the variable that the Form reads or writes.</td>
+              <td>optional, default <code>Actual</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
+                >, one of <code>Actual</code>, <code>Target</code>, <code>MinSet</code>, or <code>MaxSet</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:key</code></td>
+              <td>Name of the configuration key. OCPP 1.6 only.</td>
+              <td>required on GetConfiguration and ChangeConfiguration Forms of properties</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:pollingTime</code></td>
+              <td>
+                Requested polling interval for <code>observeproperty</code> of a variable or configuration key, in
+                milliseconds.
+              </td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>ocppv:timeout</code></td>
+              <td>Maximum time to wait for the response of the charging station, in milliseconds.</td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+    </section>
+
+    <section id="operation-mappings">
+      <h2>Operation Mappings</h2>
+
+      <section id="default-mappings">
+        <h3>Default Mappings</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>WoT operation</th>
+              <th>Message in <code>href</code></th>
+              <th>OCPP behavior</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>readproperty</code></td>
+              <td>Initiated by the charging station</td>
+              <td>Return the value of the last matching message, see <a href="#state-messages">State Messages</a>.</td>
+            </tr>
+            <tr>
+              <td><code>readproperty</code></td>
+              <td><code>GetVariables</code>, <code>GetConfiguration</code></td>
+              <td>Send the request for one variable or key, see <a href="#variables">Variables</a>.</td>
+            </tr>
+            <tr>
+              <td><code>writeproperty</code></td>
+              <td><code>SetVariables</code>, <code>ChangeConfiguration</code></td>
+              <td>Send the request for one variable or key, see <a href="#variables">Variables</a>.</td>
+            </tr>
+            <tr>
+              <td><code>observeproperty</code></td>
+              <td>Initiated by the charging station</td>
+              <td>Notify the Consumer with the value of every matching message that the charging station sends.</td>
+            </tr>
+            <tr>
+              <td><code>observeproperty</code></td>
+              <td><code>GetVariables</code>, <code>GetConfiguration</code></td>
+              <td>Poll the variable or key, with <code>ocppv:pollingTime</code> when supplied.</td>
+            </tr>
+            <tr>
+              <td><code>unobserveproperty</code></td>
+              <td>As for <code>observeproperty</code></td>
+              <td>Stop notifying or polling. The Form MUST also carry <code>observeproperty</code>.</td>
+            </tr>
+            <tr>
+              <td><code>invokeaction</code></td>
+              <td>Initiated by the CSMS</td>
+              <td>Send the request and return its response, see <a href="#actions">Actions</a>.</td>
+            </tr>
+            <tr>
+              <td><code>subscribeevent</code></td>
+              <td>Initiated by the charging station</td>
+              <td>Deliver every matching message that the charging station sends, see <a href="#events">Events</a>.</td>
+            </tr>
+            <tr>
+              <td><code>unsubscribeevent</code></td>
+              <td>Initiated by the charging station</td>
+              <td>Stop delivering messages. The Form MUST also carry <code>subscribeevent</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          A Form MUST NOT carry an operation for which this table has no entry for the message in its
+          <code>href</code>. In particular, a Form for a message initiated by the CSMS carries no
+          <code>subscribeevent</code>, and a Form for a message initiated by the charging station carries no
+          <code>invokeaction</code>. A property that is both readable and writable uses one Form for GetVariables and
+          one for SetVariables, or one for GetConfiguration and one for ChangeConfiguration.
+        </p>
+      </section>
+
+      <section id="message-exchange">
+        <h3>Message Exchange</h3>
+        <p>
+          An implementation exchanges messages in the RPC frames of OCPP-J. It sends a request as a CALL,
+          <code>[2, "{messageId}", "{action}", {payload}]</code>, with a message ID that is unique on the connection and
+          at most 36 characters long, and it waits for the CALLRESULT, <code>[3, "{messageId}", {payload}]</code>, or
+          the CALLERROR, <code>[4, "{messageId}", "{errorCode}", "{errorDescription}", {errorDetails}]</code>, with the
+          same message ID [[OCPP-201]].
+        </p>
+        <ul>
+          <li>
+            OCPP allows only one outstanding CALL in each direction. An implementation MUST NOT send a CALL to a
+            charging station while another CALL to it awaits its response, and MUST queue the operations of all Forms
+            for the same charging station instead;
+          </li>
+          <li>
+            an implementation MUST treat a request as failed when no response arrives within
+            <code>ocppv:timeout</code>, or within a timeout of its own choice when the term is absent;
+          </li>
+          <li>
+            an implementation MUST answer every CALL of the charging station, independently of the operations that the
+            Consumer performs, because the charging station otherwise stops sending further requests. The content of the
+            answer is business logic of the CSMS and outside the scope of this binding; and
+          </li>
+          <li>
+            in OCPP 2.1, the charging station may send a message as a SEND frame,
+            <code>[6, "{messageId}", "{action}", {payload}]</code>, which is not answered. An implementation treats it
+            like a CALL of the same message for the purposes of this binding.
+          </li>
+        </ul>
+      </section>
+
+      <section id="state-messages">
+        <h3>State Messages</h3>
+        <p>
+          A charging station reports its state with requests that it sends on its own initiative. A property whose Form
+          names such a message exposes a value taken from the last matching request that the Consumer received, as
+          follows:
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Message</th>
+              <th>Value</th>
+              <th>Matching requests</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>StatusNotification</code></td>
+              <td>
+                The member <code>status</code> in OCPP 1.6, or <code>connectorStatus</code> in OCPP 2.0.1 and 2.1, as a
+                <code>string</code>, such as <code>Available</code> or <code>Charging</code>.
+              </td>
+              <td>
+                Requests for the connector given by <code>ocppv:connectorId</code> in OCPP 1.6, or by
+                <code>ocppv:evseId</code> and <code>ocppv:connectorId</code> in OCPP 2.0.1 and 2.1. The terms are
+                required.
+              </td>
+            </tr>
+            <tr>
+              <td><code>MeterValues</code></td>
+              <td>
+                The value of the most recent sampled value with the measurand <code>ocppv:measurand</code> and the phase
+                <code>ocppv:phase</code>, as a <code>number</code>. OCPP 1.6 transfers the value as a string, which an
+                implementation converts, and OCPP 2.0.1 and 2.1 may give a <code>multiplier</code>, a power of ten by
+                which an implementation multiplies the value.
+              </td>
+              <td>
+                Requests for the connector given by <code>ocppv:connectorId</code> in OCPP 1.6, or for the EVSE given by
+                <code>ocppv:evseId</code> in OCPP 2.0.1 and 2.1, with <code>0</code> for the main meter of the charging
+                station. In OCPP 2.0.1 and 2.1, the meter values in TransactionEvent requests for that EVSE also match.
+              </td>
+            </tr>
+            <tr>
+              <td><code>Heartbeat</code></td>
+              <td>
+                The time at which the Consumer received the request, as a <code>string</code> in date-time format.
+              </td>
+              <td>All requests.</td>
+            </tr>
+            <tr>
+              <td>Any other message</td>
+              <td>
+                The payload of the request, as an <code>object</code>, such as the vendor and model in a
+                BootNotification.
+              </td>
+              <td>
+                All requests. The terms <code>ocppv:evseId</code> and <code>ocppv:connectorId</code> MUST NOT be used.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          A meter value is returned in the unit that the charging station reports, which is <code>Wh</code> for energy
+          unless it states otherwise. Authors SHOULD declare the unit that the charging station is configured to report
+          in the <code>unit</code> of the Data Schema.
+        </p>
+        <p>
+          When the Consumer has not yet received a matching request, a <code>readproperty</code> operation fails. An
+          implementation MAY instead ask the charging station to send the message with a TriggerMessage request, which
+          is defined for BootNotification, Heartbeat, MeterValues, and StatusNotification, among others, and wait for
+          it. Properties based on these messages are always read-only.
+        </p>
+        <pre class="example json" title="Energy meter of EVSE 1">
+{
+  "href": "MeterValues",
+  "op": ["readproperty", "observeproperty", "unobserveproperty"],
+  "contentType": "application/json",
+  "ocppv:evseId": 1,
+  "ocppv:measurand": "Energy.Active.Import.Register"
+}
+        </pre>
+      </section>
+
+      <section id="variables">
+        <h3>Variables</h3>
+        <p>
+          The configuration of a charging station is held in variables of components of its device model in OCPP 2.0.1
+          and 2.1, and in configuration keys in OCPP 1.6. A property whose Form names
+          <code>GetVariables</code> or <code>SetVariables</code> exposes the variable given by
+          <code>ocppv:component</code>, <code>ocppv:componentInstance</code>, <code>ocppv:variable</code>, and
+          <code>ocppv:variableInstance</code>, and, when <code>ocppv:evseId</code> is present, by the EVSE and connector
+          of the component. A property whose Form names <code>GetConfiguration</code> or
+          <code>ChangeConfiguration</code> exposes the configuration key given by <code>ocppv:key</code>.
+        </p>
+        <ul>
+          <li>
+            For <code>readproperty</code>, an implementation sends a GetVariables request with one GetVariableData for
+            the attribute <code>ocppv:attributeType</code>, or a GetConfiguration request with the one key. The
+            operation succeeds when the result has the <code>attributeStatus</code> <code>Accepted</code>, or when the
+            key is listed in <code>configurationKey</code> with a value, and fails otherwise.
+          </li>
+          <li>
+            For <code>writeproperty</code>, an implementation sends a SetVariables request with one SetVariableData, or
+            a ChangeConfiguration request. The operation succeeds when the status is <code>Accepted</code> or
+            <code>RebootRequired</code> and fails otherwise. An implementation SHOULD inform the application when a
+            reboot is required.
+          </li>
+        </ul>
+        <p>
+          OCPP transfers the values of variables and configuration keys as strings. An implementation converts them
+          according to the Data Schema of the property: <code>true</code> and <code>false</code> for a
+          <code>boolean</code>, decimal notation for an <code>integer</code> or <code>number</code>, and, for an
+          <code>array</code>, a list of values separated by commas. On writes, it applies the inverse conversion.
+        </p>
+        <pre class="example json" title="Variable read and written">
+{
+  "HeartbeatInterval": {
+    "type": "integer",
+    "minimum": 1,
+    "unit": "s",
+    "forms": [
+      {
+        "href": "GetVariables",
+        "op": ["readproperty"],
+        "contentType": "application/json",
+        "ocppv:component": "OCPPCommCtrlr",
+        "ocppv:variable": "HeartbeatInterval"
+      },
+      {
+        "href": "SetVariables",
+        "op": ["writeproperty"],
+        "contentType": "application/json",
+        "ocppv:component": "OCPPCommCtrlr",
+        "ocppv:variable": "HeartbeatInterval"
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="actions">
+        <h3>Actions</h3>
+        <p>
+          An Action affordance maps to one message initiated by the CSMS. The <code>input</code> of the Action is the
+          payload of the request, and its <code>output</code> is the payload of the response. Authors SHOULD use the
+          JSON schemas that the Open Charge Alliance publishes for the declared OCPP version to define both, and an
+          implementation SHOULD validate the input against the <code>input</code> Data Schema before it sends the
+          request.
+        </p>
+        <p>
+          The Action completes with the payload of the CALLRESULT. A response that rejects the request, such as a
+          ResetResponse with the <code>status</code> <code>Rejected</code>, is a valid output and does not make the
+          Action fail. The Action fails when the charging station answers with a CALLERROR, when no response arrives in
+          time, or when the charging station is not connected; an implementation SHOULD report the
+          <code>errorCode</code> and <code>errorDescription</code> of a CALLERROR to the application.
+        </p>
+        <pre class="example json" title="Reset action">
+{
+  "Reset": {
+    "input": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["Immediate", "OnIdle"]
+        },
+        "evseId": {
+          "type": "integer"
+        }
+      },
+      "required": ["type"]
+    },
+    "output": {
+      "type": "object",
+      "properties": {
+        "status": {
+          "type": "string",
+          "enum": ["Accepted", "Rejected", "Scheduled"]
+        }
+      },
+      "required": ["status"]
+    },
+    "forms": [
+      {
+        "href": "Reset",
+        "op": ["invokeaction"],
+        "contentType": "application/json",
+        "ocppv:timeout": 30000
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="events">
+        <h3>Events</h3>
+        <p>
+          An Event affordance maps to one message initiated by the charging station. The <code>data</code> of the Event
+          is the payload of the request. When the Form carries <code>ocppv:evseId</code> or
+          <code>ocppv:connectorId</code>, an implementation delivers only requests for that EVSE or connector, which is
+          defined for StatusNotification, MeterValues, and, by the EVSE of its transaction, TransactionEvent; for other
+          messages the terms MUST NOT be used.
+        </p>
+        <p>
+          An implementation delivers the requests in the order in which it receives them. Requests that arrive while no
+          Consumer is subscribed are not delivered later.
+        </p>
+      </section>
+    </section>
+
+    <section id="payload-mapping">
+      <h2>Payload Mapping</h2>
+      <p>
+        OCPP-J transfers every payload as a JSON object, which the binding passes to and from the Consumer as is for
+        Actions and Events, and from which it takes the values of properties as described in
+        <a href="#state-messages">State Messages</a> and <a href="#variables">Variables</a>.
+      </p>
+
+      <section id="contenttype">
+        <h3>OCPP <code>contentType</code></h3>
+        <p>
+          OCPP-J transfers payloads only as JSON. The <code>contentType</code> of an <code>ocpp</code> Form is therefore
+          <code>application/json</code>, which is the
+          <a href="https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/#sec-default-values">default</a>;
+          Authors MAY omit it and MUST NOT give a different value.
+        </p>
+      </section>
+    </section>
+
+    <section id="security">
+      <h2>Security Scheme</h2>
+      <p>
+        OCPP defines three security profiles for the connection between a charging station and the CSMS [[OCPP-201]]
+        [[OCPP-16]]:
+      </p>
+      <table class="def">
+        <thead>
+          <tr>
+            <th>Profile</th>
+            <th>Transport</th>
+            <th>Charging station authentication</th>
+            <th>CSMS authentication</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>1</code></td>
+            <td><code>ws</code></td>
+            <td>HTTP Basic authentication with the identity and a password</td>
+            <td>none</td>
+          </tr>
+          <tr>
+            <td><code>2</code></td>
+            <td><code>wss</code></td>
+            <td>HTTP Basic authentication with the identity and a password</td>
+            <td>TLS server certificate</td>
+          </tr>
+          <tr>
+            <td><code>3</code></td>
+            <td><code>wss</code></td>
+            <td>TLS client certificate</td>
+            <td>TLS server certificate</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        The charging station authenticates itself to the Consumer, which is the reverse of the usual direction. This
+        binding defines the security scheme <code>ocppv:SecurityProfileScheme</code> with the member
+        <code>ocppv:securityProfile</code>, whose value is the security profile that the charging station uses. A
+        Consumer MUST NOT accept a connection for the identity of the Thing Description that does not meet that profile,
+        which protects against a downgrade of the security profile. The password, the certificates, and the private keys
+        are configuration of the Consumer and of the charging station and MUST NOT be carried in a Thing Description.
+      </p>
+      <pre class="example json" title="Security definition">
+{
+  "securityDefinitions": {
+    "ocpp_sc": {
+      "scheme": "ocppv:SecurityProfileScheme",
+      "ocppv:securityProfile": 2
+    }
+  },
+  "security": ["ocpp_sc"]
+}
+      </pre>
+      <p>
+        A charging station that connects without any of these profiles, which OCPP 1.6 permits, is described with the
+        <code>nosec</code> security scheme.
+      </p>
+    </section>
+
+    <section id="security-considerations" class="informative">
+      <h2>Security Considerations</h2>
+      <p>
+        A Consumer that implements this binding is a server that charging stations connect to. Whoever can connect with
+        the identity of a charging station can report false meter values and states, and can receive the requests of the
+        CSMS for that charging station, including ID tokens. A Consumer therefore SHOULD only accept connections with
+        security profile 2 or 3, and SHOULD only use security profile 1 or no security on isolated networks. With
+        security profile 3, a Consumer MUST validate the client certificate of the charging station against the trusted
+        certificate authorities and SHOULD check that the certificate was issued to the charging station that connects
+        with the identity in the WebSocket URL.
+      </p>
+      <p>
+        Actions such as RequestStartTransaction, UnlockConnector, Reset, and SetChargingProfile affect the physical
+        operation of the charging station and the energy that it draws from the grid. Access to them SHOULD be
+        restricted to applications that are authorized to control the charging station.
+      </p>
+      <p>
+        Meter values reported over OCPP are not signed unless the charging station supports signed meter values, and
+        SHOULD NOT be used for billing on their own.
+      </p>
+    </section>
+
+    <section id="examples" class="informative">
+      <h2>Examples</h2>
+
+      <section id="example-201">
+        <h3>OCPP 2.0.1 Charging Station</h3>
+        <pre class="example json" title="OCPP 2.0.1 Thing Description">
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "ocppv": "https://www.w3.org/2026/wot/ocpp"
+    }
+  ],
+  "id": "urn:example:ocpp:cs-0042",
+  "title": "Charging Station CS-0042",
+  "base": "ocpp://CS-0042/",
+  "ocppv:version": "2.0.1",
+  "securityDefinitions": {
+    "ocpp_sc": {
+      "scheme": "ocppv:SecurityProfileScheme",
+      "ocppv:securityProfile": 3
+    }
+  },
+  "security": ["ocpp_sc"],
+  "properties": {
+    "Evse1Status": {
+      "title": "Status of EVSE 1, connector 1",
+      "type": "string",
+      "enum": ["Available", "Occupied", "Reserved", "Unavailable", "Faulted"],
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "StatusNotification",
+          "op": ["readproperty", "observeproperty", "unobserveproperty"],
+          "contentType": "application/json",
+          "ocppv:evseId": 1,
+          "ocppv:connectorId": 1
+        }
+      ]
+    },
+    "Evse1Energy": {
+      "title": "Energy delivered by EVSE 1",
+      "type": "number",
+      "unit": "Wh",
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "MeterValues",
+          "op": ["readproperty", "observeproperty", "unobserveproperty"],
+          "contentType": "application/json",
+          "ocppv:evseId": 1,
+          "ocppv:measurand": "Energy.Active.Import.Register"
+        }
+      ]
+    },
+    "Evse1Power": {
+      "title": "Active power of EVSE 1",
+      "type": "number",
+      "unit": "W",
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "MeterValues",
+          "op": ["readproperty", "observeproperty", "unobserveproperty"],
+          "contentType": "application/json",
+          "ocppv:evseId": 1,
+          "ocppv:measurand": "Power.Active.Import"
+        }
+      ]
+    },
+    "BootInformation": {
+      "type": "object",
+      "readOnly": true,
+      "forms": [
+        {
+          "href": "BootNotification",
+          "op": ["readproperty"],
+          "contentType": "application/json"
+        }
+      ]
+    },
+    "HeartbeatInterval": {
+      "type": "integer",
+      "minimum": 1,
+      "unit": "s",
+      "forms": [
+        {
+          "href": "GetVariables",
+          "op": ["readproperty"],
+          "contentType": "application/json",
+          "ocppv:component": "OCPPCommCtrlr",
+          "ocppv:variable": "HeartbeatInterval"
+        },
+        {
+          "href": "SetVariables",
+          "op": ["writeproperty"],
+          "contentType": "application/json",
+          "ocppv:component": "OCPPCommCtrlr",
+          "ocppv:variable": "HeartbeatInterval"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "RequestStartTransaction": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "evseId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "remoteStartId": {
+            "type": "integer"
+          },
+          "idToken": {
+            "type": "object",
+            "properties": {
+              "idToken": {
+                "type": "string",
+                "maxLength": 36
+              },
+              "type": {
+                "type": "string"
+              }
+            },
+            "required": ["idToken", "type"]
+          }
+        },
+        "required": ["remoteStartId", "idToken"]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["Accepted", "Rejected"]
+          },
+          "transactionId": {
+            "type": "string"
+          }
+        },
+        "required": ["status"]
+      },
+      "forms": [
+        {
+          "href": "RequestStartTransaction",
+          "op": ["invokeaction"],
+          "contentType": "application/json"
+        }
+      ]
+    },
+    "Reset": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string",
+            "enum": ["Immediate", "OnIdle"]
+          }
+        },
+        "required": ["type"]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["Accepted", "Rejected", "Scheduled"]
+          }
+        },
+        "required": ["status"]
+      },
+      "forms": [
+        {
+          "href": "Reset",
+          "op": ["invokeaction"],
+          "contentType": "application/json",
+          "ocppv:timeout": 30000
+        }
+      ]
+    }
+  },
+  "events": {
+    "StatusChanged": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "connectorStatus": {
+            "type": "string"
+          },
+          "evseId": {
+            "type": "integer"
+          },
+          "connectorId": {
+            "type": "integer"
+          }
+        }
+      },
+      "forms": [
+        {
+          "href": "StatusNotification",
+          "op": ["subscribeevent", "unsubscribeevent"],
+          "contentType": "application/json"
+        }
+      ]
+    },
+    "TransactionEvent": {
+      "data": {
+        "type": "object"
+      },
+      "forms": [
+        {
+          "href": "TransactionEvent",
+          "op": ["subscribeevent", "unsubscribeevent"],
+          "contentType": "application/json",
+          "ocppv:evseId": 1
+        }
+      ]
+    }
+  }
+}
+        </pre>
+      </section>
+
+      <section id="example-16">
+        <h3>OCPP 1.6 Charge Point</h3>
+        <pre class="example json" title="OCPP 1.6 Thing Description">
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "ocppv": "https://www.w3.org/2026/wot/ocpp"
+    }
+  ],
+  "id": "urn:example:ocpp:cp-001",
+  "title": "Charge Point CP001",
+  "base": "ocpp://CP001/",
+  "ocppv:version": "1.6",
+  "securityDefinitions": {
+    "ocpp_sc": {
+      "scheme": "ocppv:SecurityProfileScheme",
+      "ocppv:securityProfile": 2
+    }
+  },
+  "security": ["ocpp_sc"],
+  "properties": {
+    "Connector1Status": {
+      "type": "string",
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "StatusNotification",
+          "op": ["readproperty", "observeproperty", "unobserveproperty"],
+          "ocppv:connectorId": 1
+        }
+      ]
+    },
+    "Connector1Meter": {
+      "type": "number",
+      "unit": "Wh",
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "MeterValues",
+          "op": ["readproperty", "observeproperty", "unobserveproperty"],
+          "ocppv:connectorId": 1
+        }
+      ]
+    },
+    "MeterValueSampleInterval": {
+      "type": "integer",
+      "minimum": 0,
+      "unit": "s",
+      "forms": [
+        {
+          "href": "GetConfiguration",
+          "op": ["readproperty"],
+          "ocppv:key": "MeterValueSampleInterval"
+        },
+        {
+          "href": "ChangeConfiguration",
+          "op": ["writeproperty"],
+          "ocppv:key": "MeterValueSampleInterval"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "RemoteStartTransaction": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "connectorId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "idTag": {
+            "type": "string",
+            "maxLength": 20
+          }
+        },
+        "required": ["idTag"]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["Accepted", "Rejected"]
+          }
+        },
+        "required": ["status"]
+      },
+      "forms": [
+        {
+          "href": "RemoteStartTransaction",
+          "op": ["invokeaction"]
+        }
+      ]
+    },
+    "UnlockConnector": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "connectorId": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "required": ["connectorId"]
+      },
+      "output": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": ["Unlocked", "UnlockFailed", "NotSupported"]
+          }
+        },
+        "required": ["status"]
+      },
+      "forms": [
+        {
+          "href": "UnlockConnector",
+          "op": ["invokeaction"]
+        }
+      ]
+    }
+  }
+}
+        </pre>
+      </section>
+    </section>
+
+    <section id="implementation-notes" class="informative">
+      <h2>Implementation Notes</h2>
+      <p>This binding was informed by an open-source implementation.</p>
+      <p>The OCPP driver of the OPC Foundation UA Edge Translator [[UA-EDGETRANSLATOR-OCPP]] currently:</p>
+      <ul>
+        <li>
+          acts as the CSMS and announces the binding URI <code>https://www.w3.org/2026/wot/ocpp</code>. It listens for
+          charging stations on <code>wss</code> port 19521 with its OPC UA application certificate, or on
+          <code>ws</code> port 19520 when the environment variable <code>DISABLE_TLS</code> is set;
+        </li>
+        <li>
+          requests a TLS client certificate but accepts every certificate, and does not use HTTP Basic authentication;
+          its generated Thing Descriptions use the <code>nosec</code> security scheme, where this binding uses
+          <code>ocppv:SecurityProfileScheme</code>;
+        </li>
+        <li>
+          takes the identity of a charging station from the last path segment of the WebSocket URL and accepts the
+          subprotocols <code>ocpp1.6</code>, <code>ocpp2.0</code>, <code>ocpp2.0.1</code>, and <code>ocpp2.1</code>, and
+          treats OCPP 2.0 like OCPP 2.0.1; this binding carries the version in <code>ocppv:version</code> and does not
+          cover OCPP 2.0;
+        </li>
+        <li>
+          answers every CALL of a charging station, as described in <a href="#message-exchange">Message Exchange</a>:
+          Authorize, BootNotification, Heartbeat, MeterValues, StatusNotification, and, depending on the version,
+          StartTransaction, StopTransaction, TransactionEvent, NotifyEvent, NotifyReport, and NotifyMonitoringReport
+          with a CALLRESULT, accepting every ID token and every boot, and DataTransfer with the status
+          <code>Rejected</code>. It answers other actions with the CALLERROR <code>NotImplemented</code>, a payload that
+          does not match the message with <code>FormationViolation</code> in OCPP 1.6 and
+          <code>FormatViolation</code> in OCPP 2.0.1 and 2.1, and an unexpected failure with <code>InternalError</code>.
+          It processes a SEND frame of OCPP 2.1 like a CALL without answering it;
+        </li>
+        <li>
+          uses the endpoint <code>ocpp://{identity}</code> and creates a Thing Description for a connected charging
+          station with the properties <code>Connector{n}Status</code> and <code>Connector{n}Meter</code> for every
+          connector it has reported, with the <code>href</code> <code>ocpp://{identity}?{connector}</code>, where OCPP
+          2.0.1 and 2.1 use the EVSE ID as the connector number. The suffix of the property name selects the value: the
+          status of the last StatusNotification, or the last of the most recent ten integer sampled values of
+          MeterValues, of any measurand, or <code>0</code> when there is none. This binding selects the message with
+          <code>href</code> and the value with <code>ocppv:evseId</code>, <code>ocppv:connectorId</code>, and
+          <code>ocppv:measurand</code> instead;
+        </li>
+        <li>does not implement <code>writeproperty</code> or Events;</li>
+        <li>
+          adds the Actions ChangeAvailability, ChangeConfiguration, ClearCache, GetConfiguration,
+          RemoteStartTransaction, GetTransactionStatusRequest, RemoteStopTransaction, Reset, UnlockConnector,
+          SetChargingProfile, SetVariables, and GetVariables to the generated Thing Description, without Forms, with
+          string inputs of which the first is the identity of the charging station. It builds the request payload from
+          the remaining inputs for the OCPP version that the charging station negotiated, for example a Reset of the
+          given <code>Type</code>, <code>Hard</code> by default, and a SetVariables or GetVariables request for the
+          given <code>Component</code> and <code>Variable</code>. For OCPP 2.0.1 and 2.1, it maps the OCPP 1.6 names to
+          their successors, such as RemoteStartTransaction to RequestStartTransaction, the reset types
+          <code>Hard</code> and <code>Soft</code> to <code>Immediate</code> and <code>OnIdle</code>, and a connector
+          number to an EVSE ID, and it rejects ChangeConfiguration and GetConfiguration. This binding passes the request
+          payload given as the Action input instead; and
+        </li>
+        <li>
+          sends the request as a CALL once no other CALL to the charging station awaits its response, and completes the
+          Action with the payload of the CALLRESULT as JSON text in the output <code>Response</code>. The Action fails
+          with the <code>errorCode</code> and <code>errorDescription</code> of a CALLERROR, when the charging station is
+          not connected or disconnects, or when no response arrives within the <code>ocppv:timeout</code>
+          of a Form of the Action, or within 30 seconds when no Form carries the term.
+        </li>
+      </ul>
+    </section>
+  </body>
+</html>

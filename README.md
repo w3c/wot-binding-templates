@@ -49,6 +49,8 @@ This is done through additional descriptive vocabularies, Thing Models and examp
   - [S7Comm Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/s7comm/index.html)
   - [Beckhoff ADS Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/ads/index.html)
   - [Mitsubishi MC Protocol Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/mc/index.html)
+  - [Matter Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/matter/index.html)
+  - [OCPP Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/ocpp/index.html)
   - [LoRaWAN Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/lorawan/index.html)
   - [OPC DA Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/opcda/index.html)
   - [OPC HDA Binding](https://w3c.github.io/wot-binding-templates/bindings/protocols/opchda/index.html)

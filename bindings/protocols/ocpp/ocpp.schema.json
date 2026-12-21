@@ -1,0 +1,543 @@
+{
+  "$schema": "https://json-schema.org/draft/2019-09/schema",
+  "anyOf": [
+    {
+      "$ref": "https://www.w3.org/2022/wot/td-schema/v1.1"
+    }
+  ],
+  "definitions": {
+    "stationInitiated": {
+      "description": "Messages that only the charging station initiates.",
+      "pattern": "(^|/)(Authorize|BootNotification|Heartbeat|MeterValues|StartTransaction|StatusNotification|StopTransaction|FirmwareStatusNotification|DiagnosticsStatusNotification|LogStatusNotification|SecurityEventNotification|SignCertificate|TransactionEvent|NotifyEvent|NotifyReport|NotifyMonitoringReport|NotifyChargingLimit|ClearedChargingLimit|NotifyEVChargingNeeds|NotifyEVChargingSchedule|NotifyDisplayMessages|NotifyCustomerInformation|ReportChargingProfiles|ReservationStatusUpdate|PublishFirmwareStatusNotification|Get15118EVCertificate|GetCertificateStatus|NotifyPeriodicEventStream)$"
+    },
+    "csmsInitiated": {
+      "description": "Messages that only the CSMS initiates.",
+      "pattern": "(^|/)(CancelReservation|CertificateSigned|ChangeAvailability|ChangeConfiguration|ClearCache|ClearChargingProfile|ClearDisplayMessage|ClearVariableMonitoring|CostUpdated|CustomerInformation|DeleteCertificate|GetBaseReport|GetChargingProfiles|GetCompositeSchedule|GetConfiguration|GetDiagnostics|GetDisplayMessages|GetInstalledCertificateIds|GetLocalListVersion|GetLog|GetMonitoringReport|GetReport|GetTransactionStatus|GetVariables|InstallCertificate|PublishFirmware|RemoteStartTransaction|RemoteStopTransaction|RequestStartTransaction|RequestStopTransaction|ReserveNow|Reset|SendLocalList|SetChargingProfile|SetDisplayMessage|SetMonitoringBase|SetMonitoringLevel|SetNetworkProfile|SetVariableMonitoring|SetVariables|TriggerMessage|UnlockConnector|UnpublishFirmware|UpdateFirmware)$"
+    },
+    "ocppForm": {
+      "type": "object",
+      "properties": {
+        "href": {
+          "type": "string",
+          "format": "uri-reference",
+          "pattern": "(^|/)[A-Za-z][A-Za-z0-9]*$"
+        },
+        "contentType": {
+          "const": "application/json"
+        },
+        "op": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "readproperty",
+              "writeproperty",
+              "observeproperty",
+              "unobserveproperty",
+              "invokeaction",
+              "subscribeevent",
+              "unsubscribeevent"
+            ]
+          }
+        },
+        "ocppv:evseId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ocppv:connectorId": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ocppv:measurand": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ocppv:phase": {
+          "type": "string",
+          "enum": ["L1", "L2", "L3", "N", "L1-N", "L2-N", "L3-N", "L1-L2", "L2-L3", "L3-L1"]
+        },
+        "ocppv:component": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ocppv:componentInstance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ocppv:variable": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ocppv:variableInstance": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ocppv:attributeType": {
+          "type": "string",
+          "enum": ["Actual", "Target", "MinSet", "MaxSet"]
+        },
+        "ocppv:key": {
+          "type": "string",
+          "minLength": 1
+        },
+        "ocppv:pollingTime": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "ocppv:timeout": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["href", "op"],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "href": {
+                "$ref": "#/definitions/stationInitiated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "items": {
+                  "enum": ["readproperty", "observeproperty", "unobserveproperty", "subscribeevent", "unsubscribeevent"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "href": {
+                "$ref": "#/definitions/csmsInitiated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "not": {
+                  "contains": {
+                    "enum": ["subscribeevent", "unsubscribeevent"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "enum": ["readproperty", "observeproperty", "unobserveproperty"]
+                }
+              },
+              "href": {
+                "$ref": "#/definitions/csmsInitiated"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "href": {
+                "pattern": "(^|/)(GetVariables|GetConfiguration)$"
+              },
+              "op": {
+                "items": {
+                  "enum": ["readproperty", "observeproperty", "unobserveproperty"]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "writeproperty"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "href": {
+                "pattern": "(^|/)(SetVariables|ChangeConfiguration)$"
+              },
+              "op": {
+                "items": {
+                  "const": "writeproperty"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "enum": ["readproperty", "writeproperty", "observeproperty", "unobserveproperty"]
+                }
+              },
+              "href": {
+                "pattern": "(^|/)(GetVariables|SetVariables)$"
+              }
+            }
+          },
+          "then": {
+            "required": ["ocppv:component", "ocppv:variable"]
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "enum": ["readproperty", "writeproperty", "observeproperty", "unobserveproperty"]
+                }
+              },
+              "href": {
+                "pattern": "(^|/)(GetConfiguration|ChangeConfiguration)$"
+              }
+            }
+          },
+          "then": {
+            "required": ["ocppv:key"]
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "enum": ["readproperty", "observeproperty", "unobserveproperty"]
+                }
+              },
+              "href": {
+                "pattern": "(^|/)StatusNotification$"
+              }
+            }
+          },
+          "then": {
+            "required": ["ocppv:connectorId"]
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": ["ocppv:component"]
+              },
+              {
+                "required": ["ocppv:componentInstance"]
+              },
+              {
+                "required": ["ocppv:variable"]
+              },
+              {
+                "required": ["ocppv:variableInstance"]
+              },
+              {
+                "required": ["ocppv:attributeType"]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "href": {
+                "pattern": "(^|/)(GetVariables|SetVariables)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["ocppv:key"]
+          },
+          "then": {
+            "properties": {
+              "href": {
+                "pattern": "(^|/)(GetConfiguration|ChangeConfiguration)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": ["ocppv:measurand"]
+              },
+              {
+                "required": ["ocppv:phase"]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "href": {
+                "pattern": "(^|/)MeterValues$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": ["ocppv:evseId"]
+              },
+              {
+                "required": ["ocppv:connectorId"]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "href": {
+                "pattern": "(^|/)(StatusNotification|MeterValues|TransactionEvent|GetVariables|SetVariables)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["ocppv:pollingTime"]
+          },
+          "then": {
+            "properties": {
+              "href": {
+                "pattern": "(^|/)(GetVariables|GetConfiguration)$"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "unobserveproperty"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "observeproperty"
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "required": ["op"],
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "unsubscribeevent"
+                }
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "op": {
+                "contains": {
+                  "const": "subscribeevent"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    "absoluteOcppForm": {
+      "if": {
+        "required": ["href"],
+        "properties": {
+          "href": {
+            "type": "string",
+            "pattern": "^ocpp://"
+          }
+        }
+      },
+      "then": {
+        "allOf": [
+          {
+            "properties": {
+              "href": {
+                "pattern": "^ocpp://[A-Za-z0-9*+=._~%-]+/[A-Za-z][A-Za-z0-9]*$"
+              }
+            }
+          },
+          {
+            "$ref": "#/definitions/ocppForm"
+          }
+        ]
+      }
+    },
+    "relativeForm": {
+      "if": {
+        "required": ["href"],
+        "properties": {
+          "href": {
+            "type": "string",
+            "not": {
+              "pattern": "^[A-Za-z][A-Za-z0-9+.-]*:"
+            }
+          }
+        }
+      },
+      "then": {
+        "$ref": "#/definitions/ocppForm"
+      }
+    },
+    "absoluteOcppAffordances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/absoluteOcppForm"
+            }
+          }
+        }
+      }
+    },
+    "relativeAffordances": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/relativeForm"
+            }
+          }
+        }
+      }
+    },
+    "absoluteOcppForms": {
+      "properties": {
+        "properties": {
+          "$ref": "#/definitions/absoluteOcppAffordances"
+        },
+        "actions": {
+          "$ref": "#/definitions/absoluteOcppAffordances"
+        },
+        "events": {
+          "$ref": "#/definitions/absoluteOcppAffordances"
+        }
+      }
+    },
+    "relativeForms": {
+      "properties": {
+        "properties": {
+          "$ref": "#/definitions/relativeAffordances"
+        },
+        "actions": {
+          "$ref": "#/definitions/relativeAffordances"
+        },
+        "events": {
+          "$ref": "#/definitions/relativeAffordances"
+        }
+      }
+    },
+    "securityProfileScheme": {
+      "if": {
+        "required": ["scheme"],
+        "properties": {
+          "scheme": {
+            "const": "ocppv:SecurityProfileScheme"
+          }
+        }
+      },
+      "then": {
+        "required": ["ocppv:securityProfile"],
+        "properties": {
+          "ocppv:securityProfile": {
+            "type": "integer",
+            "enum": [1, 2, 3]
+          }
+        }
+      }
+    }
+  },
+  "type": "object",
+  "properties": {
+    "@context": {
+      "type": "array",
+      "contains": {
+        "type": "object",
+        "required": ["ocppv"],
+        "properties": {
+          "ocppv": {
+            "type": "string",
+            "const": "https://www.w3.org/2026/wot/ocpp"
+          }
+        }
+      }
+    },
+    "ocppv:version": {
+      "type": "string",
+      "enum": ["1.6", "2.0.1", "2.1"]
+    },
+    "securityDefinitions": {
+      "type": "object",
+      "additionalProperties": {
+        "$ref": "#/definitions/securityProfileScheme"
+      }
+    }
+  },
+  "allOf": [
+    {
+      "$ref": "#/definitions/absoluteOcppForms"
+    },
+    {
+      "if": {
+        "required": ["base"],
+        "properties": {
+          "base": {
+            "type": "string",
+            "pattern": "^ocpp://"
+          }
+        }
+      },
+      "then": {
+        "required": ["ocppv:version"],
+        "allOf": [
+          {
+            "properties": {
+              "base": {
+                "pattern": "^ocpp://[A-Za-z0-9*+=._~%-]+/$"
+              }
+            }
+          },
+          {
+            "$ref": "#/definitions/relativeForms"
+          }
+        ]
+      }
+    }
+  ]
+}

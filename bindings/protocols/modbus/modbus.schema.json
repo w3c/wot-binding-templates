@@ -51,8 +51,71 @@
         "modv:mostSignificantByte": { "type": "boolean" },
         "modv:mostSignificantWord": { "type": "boolean" },
         "modv:zeroBasedAddressing": { "type": "boolean", "$comment": "Deprecated. Please refrain from using." },
-        "modv:timeout": { "type": "number", "minimum": 0 }
+        "modv:timeout": { "type": "number", "minimum": 0 },
+        "modv:elementCount": { "type": "integer", "minimum": 1 },
+        "modv:structureDefinition": { "$ref": "#/definitions/structureDefinition" }
+      },
+      "not": { "required": ["modv:type", "modv:structureDefinition"] },
+      "dependencies": {
+        "modv:structureDefinition": {
+          "properties": {
+            "modv:entity": { "enum": ["HoldingRegister", "InputRegister"] }
+          }
+        }
       }
+    },
+    "structureDefinition": {
+      "type": "object",
+      "properties": {
+        "modv:typeName": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+        "modv:byteSize": { "type": "integer", "minimum": 1 },
+        "modv:fields": {
+          "type": "array",
+          "items": { "$ref": "#/definitions/fieldDefinition" },
+          "minItems": 1
+        }
+      },
+      "required": ["modv:typeName", "modv:byteSize", "modv:fields"]
+    },
+    "fieldDefinition": {
+      "type": "object",
+      "properties": {
+        "modv:name": { "type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]*$" },
+        "modv:type": {
+          "type": "string",
+          "enum": [
+            "xsd:boolean",
+            "xsd:byte",
+            "xsd:unsignedByte",
+            "xsd:short",
+            "xsd:unsignedShort",
+            "xsd:int",
+            "xsd:integer",
+            "xsd:unsignedInt",
+            "xsd:long",
+            "xsd:unsignedLong",
+            "xsd:float",
+            "xsd:double",
+            "xsd:string"
+          ]
+        },
+        "modv:structureDefinition": { "$ref": "#/definitions/structureDefinition" },
+        "modv:byteOffset": { "type": "integer", "minimum": 0 },
+        "modv:length": { "type": "integer", "minimum": 1 },
+        "modv:elementCount": { "type": "integer", "minimum": 1 },
+        "description": { "type": "string" }
+      },
+      "required": ["modv:name", "modv:byteOffset"],
+      "oneOf": [
+        { "required": ["modv:type"], "not": { "required": ["modv:structureDefinition"] } },
+        { "required": ["modv:structureDefinition"], "not": { "required": ["modv:type"] } }
+      ],
+      "if": {
+        "properties": { "modv:type": { "const": "xsd:string" } },
+        "required": ["modv:type"]
+      },
+      "then": { "required": ["modv:length"] },
+      "else": { "not": { "required": ["modv:length"] } }
     },
     "affordance": {
       "type": "object",

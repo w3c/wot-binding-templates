@@ -153,6 +153,14 @@
           </table>
         </section>
         <section>
+          <h4>FieldDefinition</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#FieldDefinition</code></p>
+          <span>The type and position of one member of a structured data type.</span>
+          <table class="def">
+            <tbody></tbody>
+          </table>
+        </section>
+        <section>
           <h4>Function</h4>
           <p>IRI: <code>https://www.w3.org/2019/wot/modbus#Function</code></p>
           <span
@@ -362,6 +370,17 @@
             </tbody>
           </table>
         </section>
+        <section>
+          <h4>StructureDefinition</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#StructureDefinition</code></p>
+          <span
+            >The memory layout of a structured data type that a controller stores in consecutive holding or input
+            registers.</span
+          >
+          <table class="def">
+            <tbody></tbody>
+          </table>
+        </section>
       </section>
       <section>
         <h3>Object Properties</h3>
@@ -381,6 +400,27 @@
                 <td>Range</td>
                 <td>
                   <code><a href="#entity">Entity</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h4>hasFields</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasFields</code></p>
+          <span>The field definitions of a structure, one per member of the structured data type.</span>
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#structuredefinition">StructureDefinition</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="#fielddefinition">FieldDefinition</a></code>
                 </td>
               </tr>
             </tbody>
@@ -420,7 +460,8 @@
               <tr>
                 <td>Domain</td>
                 <td>
-                  <code><a href="#normal-response">Normal response</a></code
+                  <code><a href="#fielddefinition">FieldDefinition</a></code
+                  ><br /><code><a href="#normal-response">Normal response</a></code
                   ><br /><code><a href="#request">Request</a></code>
                 </td>
               </tr>
@@ -428,6 +469,32 @@
                 <td>Range</td>
                 <td>
                   <code><a href="#payloaddatatype">PayloadDataType</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h4>hasStructureDefinition</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasStructureDefinition</code></p>
+          <span
+            >Describes the memory layout of a structured value that is transferred in one request from consecutive
+            holding or input registers. Used instead of <code>modv:type</code>, as described in the Structures section
+            of the Modbus binding.</span
+          >
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#fielddefinition">FieldDefinition</a></code
+                  ><br /><code><a href="#request">Request</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="#structuredefinition">StructureDefinition</a></code>
                 </td>
               </tr>
             </tbody>
@@ -458,6 +525,53 @@
           </table>
         </section>
         <section>
+          <h4>hasByteOffset</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasByteOffset</code></p>
+          <span
+            >Offset of a member, or of its first element, from the first byte of the enclosing structure in bytes.</span
+          >
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#fielddefinition">FieldDefinition</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="http://www.w3.org/2001/XMLSchema#unsignedInt">unsignedInt</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h4>hasByteSize</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasByteSize</code></p>
+          <span
+            >Size of one instance of the structure in bytes, including padding. This is also the stride of an array of
+            the structure.</span
+          >
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#structuredefinition">StructureDefinition</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="http://www.w3.org/2001/XMLSchema#positiveInteger">positiveInteger</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
           <h4>hasCodeNumber</h4>
           <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasCodeNumber</code></p>
           <span>Specifies the Modbus function/exception code number</span>
@@ -475,6 +589,52 @@
                 <td>Range</td>
                 <td>
                   <code><a href="http://www.w3.org/2001/XMLSchema#integer">integer</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h4>hasElementCount</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasElementCount</code></p>
+          <span
+            >Number of elements of a one-dimensional array of consecutive values that is transferred in one request.
+            Absent for a single value, as described in the Arrays section of the Modbus binding.</span
+          >
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#fielddefinition">FieldDefinition</a></code
+                  ><br /><code><a href="#request">Request</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="http://www.w3.org/2001/XMLSchema#positiveInteger">positiveInteger</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h4>hasLength</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasLength</code></p>
+          <span>Size of an <code>xsd:string</code> member in bytes, including the terminating NUL character.</span>
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#fielddefinition">FieldDefinition</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="http://www.w3.org/2001/XMLSchema#positiveInteger">positiveInteger</a></code>
                 </td>
               </tr>
             </tbody>
@@ -525,6 +685,27 @@
                 <td>Range</td>
                 <td>
                   <code><a href="http://www.w3.org/2001/XMLSchema#boolean">boolean</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h4>hasName</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasName</code></p>
+          <span>Name of a member of a structured data type, an IEC 61131-3 identifier.</span>
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#fielddefinition">FieldDefinition</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="http://www.w3.org/2001/XMLSchema#string">string</a></code>
                 </td>
               </tr>
             </tbody>
@@ -595,6 +776,29 @@
                 <td>Range</td>
                 <td>
                   <code><a href="http://www.w3.org/2001/XMLSchema#unsignedInt">unsignedInt</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
+          <h4>hasTypeName</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasTypeName</code></p>
+          <span
+            >Name of the structured data type as declared in the controller program, an IEC 61131-3 identifier.</span
+          >
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#structuredefinition">StructureDefinition</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="http://www.w3.org/2001/XMLSchema#string">string</a></code>
                 </td>
               </tr>
             </tbody>

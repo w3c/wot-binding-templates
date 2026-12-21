@@ -46,6 +46,37 @@
             "@id": "modv:hasPayloadDataType",
             "@type": "@vocab"
         },
+        "elementCount" : {
+            "@id": "modv:hasElementCount",
+            "@type": "xsd:integer"
+        },
+        "structureDefinition" : {
+            "@id": "modv:hasStructureDefinition"
+        },
+        "typeName" : {
+            "@id": "modv:hasTypeName",
+            "@type": "xsd:string"
+        },
+        "byteSize" : {
+            "@id": "modv:hasByteSize",
+            "@type": "xsd:integer"
+        },
+        "fields" : {
+            "@id": "modv:hasFields",
+            "@container": "@list"
+        },
+        "name" : {
+            "@id": "modv:hasName",
+            "@type": "xsd:string"
+        },
+        "byteOffset" : {
+            "@id": "modv:hasByteOffset",
+            "@type": "xsd:integer"
+        },
+        "length" : {
+            "@id": "modv:hasLength",
+            "@type": "xsd:integer"
+        },
         "Coil": "modv:Coil",
         "DiscreteInput" : "modv:DiscreteInput",
         "HoldingRegister": "modv:HoldingRegister",

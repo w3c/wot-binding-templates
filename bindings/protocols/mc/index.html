@@ -1185,9 +1185,10 @@ data-type       = type-name [ "(" length ")" ]
           When reading, a Consumer computes the application-facing value as
           <code>value = raw &times; mcv:scale + mcv:offset</code>, and when writing it applies the inverse,
           <code>raw = (value &minus; mcv:offset) / mcv:scale</code>, rounding to the nearest representable value of the
-          declared <code>mcv:type</code>. These are the same two terms, with the same semantics, as in the Modbus,
-          EtherNet/IP, and S7Comm bindings, so that an author learns one rule for all of them. For an
-          <a href="#arrays">array</a>, the conversion applies to each element.
+          declared <code>mcv:type</code>. These are the same two terms, with the same semantics, as in the ADS,
+          EtherNet/IP, and S7Comm bindings, so that an author learns one rule for all of them. The Modbus binding only
+          has the factor, as <code>modv:multiplier</code>, which corresponds to <code>mcv:scale</code> with an
+          <code>mcv:offset</code> of 0. For an <a href="#arrays">array</a>, the conversion applies to each element.
         </p>
         <pre class="example json" title="Analog input scaled to degrees Celsius">
 {

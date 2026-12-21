@@ -115,11 +115,29 @@ binding:assignment rdf:type owl:AnnotationProperty .
 ###  https://www.w3.org/2019/wot/modbus#hasPayloadDataType
 :hasPayloadDataType rdf:type owl:ObjectProperty ;
              rdfs:domain :Request ,
-                         :NormalResponse ;
+                         :NormalResponse ,
+                         :FieldDefinition ;
              rdfs:range :PayloadDataType ;
              rdfs:comment "Specifies the data type contained in the request or response payload. Users can define the specific data type using a sub type of <code>xsd:decimal</code>."@en ;
              rdfs:isDefinedBy <https://www.w3.org/2019/wot/modbus> ;
              rdfs:label "hasPayloadDataType"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasStructureDefinition
+:hasStructureDefinition rdf:type owl:ObjectProperty ;
+             rdfs:domain :Request ,
+                         :FieldDefinition ;
+             rdfs:range :StructureDefinition ;
+             rdfs:comment "Describes the memory layout of a structured value that is transferred in one request from consecutive holding or input registers. Used instead of <code>modv:type</code>, as described in the Structures section of the Modbus binding."@en ;
+             rdfs:isDefinedBy <https://www.w3.org/2019/wot/modbus> ;
+             rdfs:label "hasStructureDefinition"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasFields
+:hasFields rdf:type owl:ObjectProperty ;
+             rdfs:domain :StructureDefinition ;
+             rdfs:range :FieldDefinition ;
+             rdfs:comment "The field definitions of a structure, one per member of the structured data type."@en ;
+             rdfs:isDefinedBy <https://www.w3.org/2019/wot/modbus> ;
+             rdfs:label "hasFields"@en .
 
 ###  https://www.w3.org/2019/wot/modbus#readFrom
 :readFrom rdf:type owl:ObjectProperty ;
@@ -210,6 +228,56 @@ binding:assignment rdf:type owl:AnnotationProperty .
                             rdfs:comment "When <code>true</code>, it describes that the word order of the data in the Modbus message is the most significant word first (i.e., no word swapping). When <code>false</code>, it describes the least significant word first (i.e. word swapping)"@en ;
                             rdfs:label "hasMostSignificantWord"@en .
 
+###  https://www.w3.org/2019/wot/modbus#hasMultiplier
+:hasMultiplier rdf:type owl:DatatypeProperty ;
+               rdfs:domain :Request ;
+               rdfs:range xsd:double ;
+               rdfs:comment "Factor by which the value of <code>modv:type</code> that is transferred is multiplied to obtain the value of the Property. A write divides the value of the Property by it. It MUST NOT be zero and applies only to numeric types, as described in the Scaled Values section of the Modbus binding."@en ;
+               rdfs:label "hasMultiplier"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasElementCount
+:hasElementCount rdf:type owl:DatatypeProperty ;
+                 rdfs:domain :Request ,
+                             :FieldDefinition ;
+                 rdfs:range xsd:positiveInteger ;
+                 rdfs:comment "Number of elements of a one-dimensional array of consecutive values that is transferred in one request. Absent for a single value, as described in the Arrays section of the Modbus binding."@en ;
+                 rdfs:label "hasElementCount"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasTypeName
+:hasTypeName rdf:type owl:DatatypeProperty ;
+             rdfs:domain :StructureDefinition ;
+             rdfs:range xsd:string ;
+             rdfs:comment "Name of the structured data type as declared in the controller program, an IEC 61131-3 identifier."@en ;
+             rdfs:label "hasTypeName"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasByteSize
+:hasByteSize rdf:type owl:DatatypeProperty ;
+             rdfs:domain :StructureDefinition ;
+             rdfs:range xsd:positiveInteger ;
+             rdfs:comment "Size of one instance of the structure in bytes, including padding. This is also the stride of an array of the structure."@en ;
+             rdfs:label "hasByteSize"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasName
+:hasName rdf:type owl:DatatypeProperty ;
+         rdfs:domain :FieldDefinition ;
+         rdfs:range xsd:string ;
+         rdfs:comment "Name of a member of a structured data type, an IEC 61131-3 identifier."@en ;
+         rdfs:label "hasName"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasByteOffset
+:hasByteOffset rdf:type owl:DatatypeProperty ;
+               rdfs:domain :FieldDefinition ;
+               rdfs:range xsd:unsignedInt ;
+               rdfs:comment "Offset of a member, or of its first element, from the first byte of the enclosing structure in bytes."@en ;
+               rdfs:label "hasByteOffset"@en .
+
+###  https://www.w3.org/2019/wot/modbus#hasLength
+:hasLength rdf:type owl:DatatypeProperty ;
+           rdfs:domain :FieldDefinition ;
+           rdfs:range xsd:positiveInteger ;
+           rdfs:comment "Size of an <code>xsd:string</code> member in bytes, including the terminating NUL character."@en ;
+           rdfs:label "hasLength"@en .
+
 
 #################################################################
 #    Classes
@@ -277,6 +345,18 @@ binding:assignment rdf:type owl:AnnotationProperty .
                               ] ;
           rdfs:comment "Represents the data types that can be used to define the payload content in Modbus messages."@en ;
           rdfs:label "PayloadDataType"@en .
+
+
+###  https://www.w3.org/2019/wot/modbus#StructureDefinition
+:StructureDefinition rdf:type owl:Class ;
+          rdfs:comment "The memory layout of a structured data type that a controller stores in consecutive holding or input registers."@en ;
+          rdfs:label "StructureDefinition"@en .
+
+
+###  https://www.w3.org/2019/wot/modbus#FieldDefinition
+:FieldDefinition rdf:type owl:Class ;
+          rdfs:comment "The type and position of one member of a structured data type."@en ;
+          rdfs:label "FieldDefinition"@en .
 
 
 ###  https://www.w3.org/2019/wot/modbus#FunctionField

@@ -83,9 +83,24 @@
         sh:datatype xsd:boolean ;
     ] ;
     sh:property [
+        sh:path modv:hasMultiplier ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:double ;
+    ] ;
+    sh:property [
         sh:path modv:hasZeroBasedAddressingFlag ;
         sh:maxCount 1 ;
         sh:datatype xsd:boolean ;
+    ] ;
+    sh:property [
+        sh:path modv:hasElementCount ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+    ] ;
+    sh:property [
+        sh:path modv:hasStructureDefinition ;
+        sh:class modv:StructureDefinition ;
+        sh:maxCount 1 ;
     ] .
 
 # Default mappings

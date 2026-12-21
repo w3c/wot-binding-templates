@@ -991,8 +991,10 @@ s7://192.168.0.10/0,1/%25DB1.DBX0.3:BOOL
           When reading, a Consumer computes the application-facing value as
           <code>value = raw &times; s7v:scale + s7v:offset</code>, and when writing it applies the inverse,
           <code>raw = (value &minus; s7v:offset) / s7v:scale</code>, rounding to the nearest representable value of the
-          declared <code>s7v:type</code>. These are the same two terms, with the same semantics, as in the Modbus and
-          EtherNet/IP bindings, so that an author learns one rule for all three.
+          declared <code>s7v:type</code>. These are the same two terms, with the same semantics, as in the ADS,
+          EtherNet/IP, and MC bindings, so that an author learns one rule for all of them. The Modbus binding only has
+          the factor, as <code>modv:multiplier</code>, which corresponds to <code>s7v:scale</code> with an
+          <code>s7v:offset</code> of 0.
         </p>
         <pre class="example json" title="Analog input scaled to degrees Celsius">
 {

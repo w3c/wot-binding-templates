@@ -50,6 +50,7 @@
         },
         "modv:mostSignificantByte": { "type": "boolean" },
         "modv:mostSignificantWord": { "type": "boolean" },
+        "modv:multiplier": { "type": "number", "not": { "const": 0 } },
         "modv:zeroBasedAddressing": { "type": "boolean", "$comment": "Deprecated. Please refrain from using." },
         "modv:timeout": { "type": "number", "minimum": 0 },
         "modv:elementCount": { "type": "integer", "minimum": 1 },
@@ -60,7 +61,8 @@
         "modv:structureDefinition": {
           "properties": {
             "modv:entity": { "enum": ["HoldingRegister", "InputRegister"] }
-          }
+          },
+          "not": { "required": ["modv:multiplier"] }
         }
       }
     },

@@ -83,6 +83,11 @@
         sh:datatype xsd:boolean ;
     ] ;
     sh:property [
+        sh:path modv:hasMultiplier ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:double ;
+    ] ;
+    sh:property [
         sh:path modv:hasZeroBasedAddressingFlag ;
         sh:maxCount 1 ;
         sh:datatype xsd:boolean ;

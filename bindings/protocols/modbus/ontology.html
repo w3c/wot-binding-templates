@@ -691,6 +691,31 @@
           </table>
         </section>
         <section>
+          <h4>hasMultiplier</h4>
+          <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasMultiplier</code></p>
+          <span
+            >Factor by which the value of <code>modv:type</code> that is transferred is multiplied to obtain the value
+            of the Property. A write divides the value of the Property by it. It MUST NOT be zero and applies only to
+            numeric types, as described in the Scaled Values section of the Modbus binding.</span
+          >
+          <table class="def">
+            <tbody>
+              <tr>
+                <td>Domain</td>
+                <td>
+                  <code><a href="#request">Request</a></code>
+                </td>
+              </tr>
+              <tr>
+                <td>Range</td>
+                <td>
+                  <code><a href="http://www.w3.org/2001/XMLSchema#double">double</a></code>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </section>
+        <section>
           <h4>hasName</h4>
           <p>IRI: <code>https://www.w3.org/2019/wot/modbus#hasName</code></p>
           <span>Name of a member of a structured data type, an IEC 61131-3 identifier.</span>

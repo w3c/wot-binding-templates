@@ -485,6 +485,13 @@
               <td></td>
             </tr>
             <tr>
+              <td><code>modv:multiplier</code></td>
+              <td>
+                <code>1</code>
+              </td>
+              <td>The value is transferred without scaling.</td>
+            </tr>
+            <tr>
               <td><code>modv:timeout</code></td>
               <td>
                 <code>infinite</code>
@@ -550,7 +557,8 @@
         Schema. A Form without <code>modv:elementCount</code> and <code>modv:structureDefinition</code> transfers a
         single value of <code>modv:type</code>. Controllers programmed in IEC 61131-3 languages frequently also locate
         arrays and structured variables in the memory that they expose as holding or input registers. This section
-        describes how a Form transfers such a value in one Modbus request.
+        describes how a numeric value is scaled, and how a Form transfers such an array or structured variable in one
+        Modbus request.
       </p>
       <p>
         The following table gives, for each <code>modv:type</code> that arrays and structures support, the number of
@@ -602,6 +610,50 @@
         </tbody>
       </table>
 
+      <section id="scaled-values">
+        <h3>Scaled Values</h3>
+        <p>
+          Devices frequently transfer a physical quantity as an integer in a fixed resolution, for example a voltage in
+          units of 0.1 V. <code>modv:multiplier</code> describes this resolution, so that the Property carries the
+          physical value. The following rules apply, and a Consumer MUST reject a Form that breaks one of them:
+        </p>
+        <ul>
+          <li>
+            When reading, the value of the Property is the value of <code>modv:type</code> that is transferred,
+            multiplied by <code>modv:multiplier</code>. Without the term, the value is transferred unchanged, as with
+            <code>modv:multiplier</code> <code>1</code>.
+          </li>
+          <li>
+            When writing, the value that is transferred is the value of the Property divided by
+            <code>modv:multiplier</code>. For an integer <code>modv:type</code> the result is rounded to the nearest
+            integer, halves away from zero, and a value outside the range of <code>modv:type</code> MUST be rejected
+            instead of being written.
+          </li>
+          <li><code>modv:multiplier</code> MUST NOT be <code>0</code>.</li>
+          <li>
+            <code>modv:multiplier</code> applies only to numeric types. It has no effect on <code>xsd:boolean</code> and
+            <code>xsd:string</code> values.
+          </li>
+          <li>
+            The WoT Data Schema of a scaled Property describes the scaled value, so its <code>type</code> is usually
+            <code>number</code> even when <code>modv:type</code> is an integer type.
+          </li>
+        </ul>
+        <p>
+          The term describes a factor only, without an offset. The following Form reads a voltage that the device
+          transfers in units of 0.1 V, so the register value 2305 is the Property value 230.5:
+        </p>
+        <pre class="example json">
+{
+    "href": "modbus+tcp://192.168.1.10:502/1/3000?quantity=1",
+    "op": ["readproperty", "observeproperty"],
+    "modv:entity": "HoldingRegister",
+    "modv:type": "xsd:unsignedShort",
+    "modv:multiplier": 0.1
+}
+        </pre>
+      </section>
+
       <section id="arrays">
         <h3>Arrays</h3>
         <p>
@@ -618,9 +670,9 @@
             For <code>HoldingRegister</code> and <code>InputRegister</code>, the elements follow each other in ascending
             register addresses without gaps, each occupying the number of registers that [[[#element-sizes]]] gives for
             <code>modv:type</code>. Each element is interpreted like a single value of <code>modv:type</code> with the
-            same <code>modv:mostSignificantByte</code> and <code>modv:mostSignificantWord</code>. Arrays of
-            <code>xsd:string</code> are not supported; a fixed-length string can be described as a field of a
-            [[[#structures]]] instead.
+            same <code>modv:mostSignificantByte</code>, <code>modv:mostSignificantWord</code> and
+            <code>modv:multiplier</code>. Arrays of <code>xsd:string</code> are not supported; a fixed-length string can
+            be described as a field of a [[[#structures]]] instead.
           </li>
           <li>
             For <code>Coil</code> and <code>DiscreteInput</code>, the elements are consecutive coils or discrete inputs
@@ -731,6 +783,9 @@
           <li>
             The <code>modv:entity</code> MUST be <code>HoldingRegister</code> or <code>InputRegister</code>, since coils
             and discrete inputs hold single bits.
+          </li>
+          <li>
+            The Form MUST NOT carry <code>modv:multiplier</code>, since the fields of a structure have different types.
           </li>
           <li>
             A field MUST carry exactly one of <code>modv:type</code> and <code>modv:structureDefinition</code>. A

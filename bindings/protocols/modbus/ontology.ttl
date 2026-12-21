@@ -228,6 +228,13 @@ binding:assignment rdf:type owl:AnnotationProperty .
                             rdfs:comment "When <code>true</code>, it describes that the word order of the data in the Modbus message is the most significant word first (i.e., no word swapping). When <code>false</code>, it describes the least significant word first (i.e. word swapping)"@en ;
                             rdfs:label "hasMostSignificantWord"@en .
 
+###  https://www.w3.org/2019/wot/modbus#hasMultiplier
+:hasMultiplier rdf:type owl:DatatypeProperty ;
+               rdfs:domain :Request ;
+               rdfs:range xsd:double ;
+               rdfs:comment "Factor by which the value of <code>modv:type</code> that is transferred is multiplied to obtain the value of the Property. A write divides the value of the Property by it. It MUST NOT be zero and applies only to numeric types, as described in the Scaled Values section of the Modbus binding."@en ;
+               rdfs:label "hasMultiplier"@en .
+
 ###  https://www.w3.org/2019/wot/modbus#hasElementCount
 :hasElementCount rdf:type owl:DatatypeProperty ;
                  rdfs:domain :Request ,

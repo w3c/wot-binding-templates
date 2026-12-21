@@ -22,6 +22,10 @@
             "@id": "modv:hasMostSignificantWord",
             "@type": "xsd:boolean"
         }, 
+        "multiplier" : {
+            "@id": "modv:hasMultiplier",
+            "@type": "xsd:double"
+        },
         "quantity" : {
             "@id": "modv:hasQuantity",
             "@type": "xsd:integer"

@@ -1,0 +1,1355 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <script src="https://www.w3.org/Tools/respec/respec-w3c" class="remove"></script>
+    <script class="remove">
+      var respecConfig = {
+        specStatus: "ED",
+        group: "wg/wot",
+        editors: [
+          {
+            name: "Erich Barnstedt",
+            company: "Microsoft",
+            companyURL: "https://www.microsoft.com"
+          }
+        ],
+        edDraftURI: "https://w3c.github.io/wot-binding-templates/bindings/protocols/matter/",
+        shortName: "wot-matter-binding",
+        github: "https://github.com/w3c/wot-binding-templates",
+        localBiblio: {
+          "WOT-BINDING-REGISTRY": {
+            title: "Web of Things (WoT) Binding Registry",
+            href: "https://w3c.github.io/wot-binding-registry/",
+            authors: ["Ege Korkan"],
+            publisher: "W3C",
+            date: "November 2025"
+          },
+          "MATTER-CORE": {
+            title: "Matter Core Specification, Version 1.4",
+            href: "https://csa-iot.org/developer-resource/specifications-download-request/",
+            publisher: "Connectivity Standards Alliance",
+            date: "November 2024"
+          },
+          "MATTER-CLUSTERS": {
+            title: "Matter Application Cluster Specification, Version 1.4",
+            href: "https://csa-iot.org/developer-resource/specifications-download-request/",
+            publisher: "Connectivity Standards Alliance",
+            date: "November 2024"
+          },
+          "UA-EDGETRANSLATOR-MATTER": {
+            title: "OPC Foundation UA Edge Translator, Matter protocol driver",
+            href: "https://github.com/OPCFoundation/UA-EdgeTranslator/tree/main/ProtocolDrivers/Matter",
+            publisher: "OPC Foundation"
+          }
+        },
+        otherLinks: [
+          {
+            key: "WoT Binding Registry",
+            data: [
+              {
+                value: "Web of Things (WoT) Binding Registry",
+                href: "https://w3c.github.io/wot-binding-registry/"
+              }
+            ]
+          },
+          {
+            key: "Bindings Section of the TD Specification",
+            data: [
+              {
+                value: "Explanation of the binding mechanism",
+                href: "https://w3c.github.io/wot-thing-description/#bindings"
+              }
+            ]
+          },
+          {
+            key: "JSON Schema",
+            data: [
+              {
+                value: "Matter JSON Schema",
+                href: "matter.schema.json"
+              }
+            ]
+          }
+        ]
+      };
+    </script>
+    <title>Web of Things (WoT) Matter Binding</title>
+  </head>
+
+  <body>
+    <section id="abstract">
+      <p>
+        This Web of Things (WoT) protocol binding provides guidance for Matter, the smart home connectivity standard of
+        the Connectivity Standards Alliance (CSA), covering Matter devices reached over Wi-Fi, Ethernet, and Thread.
+      </p>
+      <p>The binding defines:</p>
+      <ul>
+        <li>the <code>matter</code> URI scheme used to identify an operational Matter node within a fabric;</li>
+        <li>the commissioning and access control prerequisites a Consumer needs before it can interact with a node;</li>
+        <li>the addressing of attributes, commands, and events in WoT Forms by endpoint, cluster, and element ID;</li>
+        <li>the Matter data types and their mapping to WoT Data Schemas;</li>
+        <li>subscriptions, polling, timed interactions, and linear value conversion; and</li>
+        <li>mappings between WoT operations and the actions of the Matter Interaction Model.</li>
+      </ul>
+      <p>This protocol binding is not a Connectivity Standards Alliance specification.</p>
+    </section>
+
+    <section id="sotd">
+      <p><em>This document is a work in progress.</em></p>
+      <p>
+        This initial version of the binding covers the interaction with commissioned Matter nodes through the Matter
+        Interaction Model [[MATTER-CORE]], that is, reading, writing, and subscribing to attributes, invoking commands,
+        and subscribing to events. It is informed by the Matter driver of the OPC Foundation UA Edge Translator
+        [[UA-EDGETRANSLATOR-MATTER]]. Commissioning, group communication, and bridged devices are expected to be covered
+        by future versions.
+      </p>
+    </section>
+
+    <section id="introduction">
+      <h2>Introduction</h2>
+      <p>
+        Matter is an application layer for smart home devices that runs over IPv6 on Wi-Fi, Ethernet, and Thread
+        networks [[MATTER-CORE]]. A Matter device is a <em>node</em>. A node exposes one or more <em>endpoints</em>,
+        each of which implements a device type, such as an on/off light or a door lock, through a set of
+        <em>clusters</em>. A cluster, such as On/Off or Level Control, defines <em>attributes</em> that hold state,
+        <em>commands</em> that request behavior, and <em>events</em> that record occurrences [[MATTER-CLUSTERS]].
+        Endpoint 0 is the root node endpoint, which carries the clusters that describe and manage the node as a whole.
+      </p>
+      <p>
+        Nodes belong to one or more <em>fabrics</em>, which are security domains that share a root of trust. A client
+        that is a member of the same fabric, a Matter controller, interacts with a node over a secure session that is
+        established with the Certificate Authenticated Session Establishment (CASE) protocol and authorized by the
+        access control list of the node. A Thing Description [[WOT-THING-DESCRIPTION]] carries the identity of the node
+        in a fabric and the IDs of the endpoints, clusters, and elements that it describes, so that a Consumer acting as
+        a Matter controller can interact with the node without reading its descriptor first.
+      </p>
+      <p>The following topics are outside the initial scope:</p>
+      <ul>
+        <li>commissioning a device into a fabric, including the onboarding payload and network credentials;</li>
+        <li>group communication with multicast and group keys;</li>
+        <li>wildcard paths that address several endpoints, clusters, or elements at once;</li>
+        <li>
+          bridged devices, which are covered only as far as their endpoints are addressed like any other endpoint;
+        </li>
+        <li>the Bulk Data Exchange protocol and over-the-air software updates; and</li>
+        <li>browsing the Descriptor cluster to create a Thing Description.</li>
+      </ul>
+    </section>
+
+    <section id="conformance">
+      <p>
+        A Thing Description conforms to this binding when all Forms using the <code>matter</code> scheme follow the
+        normative requirements in this document.
+      </p>
+      <p>An implementation conforms to this binding when it:</p>
+      <ol>
+        <li>recognizes the <code>matter</code> URI scheme;</li>
+        <li>resolves relative Form <code>href</code> values against the Thing Description <code>base</code> URI;</li>
+        <li>locates the node with operational discovery and interacts with it over a CASE session;</li>
+        <li>supports the operation mappings it advertises; and</li>
+        <li>interprets the declared Matter data type correctly.</li>
+      </ol>
+    </section>
+
+    <section id="uri-scheme">
+      <h2>URI Scheme and Addressing</h2>
+
+      <section id="endpoint-uri">
+        <h3>Node URI</h3>
+        <p>A Matter node is identified by a <code>matter</code> URI that names the node within one fabric:</p>
+        <pre class="nohighlight">
+matter-URI         = "matter://" instance-name [ "/" ]
+instance-name      = compressed-fabric "-" node-id
+compressed-fabric  = 16HEXDIG
+node-id            = 16HEXDIG
+        </pre>
+        <p>Where:</p>
+        <ul>
+          <li>
+            <code>compressed-fabric</code> is the compressed fabric identifier, the 64-bit value that the node derives
+            from the root public key and the fabric ID of the fabric, written as 16 hexadecimal digits; and
+          </li>
+          <li>
+            <code>node-id</code> is the 64-bit operational node ID of the node in that fabric, written in the same way.
+          </li>
+        </ul>
+        <p>
+          The authority is the instance name under which the node advertises itself in operational discovery, see
+          <a href="#discovery">Operational Discovery</a> [[MATTER-CORE]]. Matter writes these digits in upper case,
+          while generic URI processing [[RFC3986]] treats the authority as case-insensitive; an implementation MUST
+          compare instance names without regard to case.
+        </p>
+        <p>
+          A node has a different node ID, and is advertised under a different instance name, in every fabric that it
+          belongs to. A Thing Description therefore describes access to a node through one fabric, and a Consumer MUST
+          only use it when it is itself a member of that fabric. To describe the same device for Consumers in another
+          fabric, a separate Thing Description is needed.
+        </p>
+        <p>
+          A Thing Description SHOULD place the node URI in <code>base</code> and use relative paths in individual Forms.
+        </p>
+        <pre class="example json" title="Node in base">
+{
+  "base": "matter://2906C908D115D362-8FC7772401CD0696/"
+}
+        </pre>
+      </section>
+
+      <section id="discovery">
+        <h3>Operational Discovery</h3>
+        <p>
+          A Consumer resolves the node URI with DNS-based Service Discovery of the service type
+          <code>_matter._tcp</code>, as defined for operational discovery in [[MATTER-CORE]]. The service instance
+          <code>{instance-name}._matter._tcp</code> gives the IPv6 address and the port of the node. The port is
+          typically <code>5540</code>, but a Consumer MUST use the port of the discovered service record. Nodes on a
+          Thread network are advertised through the Service Registration Protocol of their Thread border router.
+        </p>
+        <p>
+          The network location of a node can change, for example when a Thread device attaches to a different border
+          router. An implementation therefore SHOULD NOT cache the resolved address beyond the lifetime of the session
+          and MUST resolve the instance name again when the node no longer responds.
+        </p>
+      </section>
+
+      <section id="prerequisites">
+        <h3>Commissioning and Access Control</h3>
+        <p>
+          Before a Consumer can interact with a node, the node MUST have been commissioned into the fabric that the
+          Thing Description names, and the Consumer MUST hold an operational certificate in that fabric. Commissioning
+          is performed either by the Consumer itself or by another commissioner, for example when an existing
+          administrator opens a commissioning window for an additional fabric (multi-admin) [[MATTER-CORE]].
+        </p>
+        <p>
+          The onboarding payload, that is, the QR code or manual pairing code with the setup passcode, and the Wi-Fi
+          credentials or the Thread operational dataset that commissioning provides to the device are secrets. They are
+          configuration of the commissioner and MUST NOT be carried in a Thing Description.
+        </p>
+        <p>
+          The access control list of the node MUST grant the node ID or the CASE Authenticated Tag of the Consumer the
+          privilege that every operation requires, which is defined per element by the cluster specification
+          [[MATTER-CLUSTERS]]: <em>View</em> to read and subscribe, <em>Operate</em> for most writes and commands, and
+          <em>Manage</em> or <em>Administer</em> for configuration. A node rejects an operation without the required
+          privilege with the status <code>UNSUPPORTED_ACCESS</code>.
+        </p>
+      </section>
+
+      <section id="element-path">
+        <h3>Element Path</h3>
+        <p>The resolved Form target identifies one attribute, command, or event of one endpoint and cluster:</p>
+        <pre class="nohighlight">
+matter-path-URI = matter-URI "/" endpoint-id "/" cluster-id "/" kind "/" element-id
+kind            = "attributes" / "commands" / "events"
+endpoint-id     = number
+cluster-id      = number
+element-id      = number
+number          = 1*DIGIT / "0x" 1*HEXDIG
+        </pre>
+        <p>
+          The numbers are the IDs of the Matter data model in decimal or, with the prefix <code>0x</code>, in
+          hexadecimal. The <code>endpoint-id</code> is a 16-bit endpoint number, and the <code>cluster-id</code> and
+          <code>element-id</code> are 32-bit IDs, which include the vendor prefix of manufacturer-specific clusters and
+          elements. Authors SHOULD write cluster and element IDs in hexadecimal, which is the notation of
+          [[MATTER-CLUSTERS]].
+        </p>
+        <p>
+          Every segment is required and a single value; wildcard paths are out of scope. Matter IDs need no
+          percent-encoding.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Path</th>
+              <th>Meaning</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>1/0x0006/attributes/0x0000</code></td>
+              <td>Attribute OnOff of the On/Off cluster on endpoint 1</td>
+            </tr>
+            <tr>
+              <td><code>1/0x0006/commands/0x02</code></td>
+              <td>Command Toggle of the On/Off cluster on endpoint 1</td>
+            </tr>
+            <tr>
+              <td><code>0/0x0028/attributes/0x0001</code></td>
+              <td>Attribute VendorName of the Basic Information cluster on the root node endpoint</td>
+            </tr>
+            <tr>
+              <td><code>1/0x0101/events/0x02</code></td>
+              <td>Event LockOperation of the Door Lock cluster on endpoint 1</td>
+            </tr>
+          </tbody>
+        </table>
+        <pre class="example json" title="Relative Form target">
+{
+  "href": "1/0x0006/attributes/0x0000",
+  "op": ["readproperty"],
+  "contentType": "application/octet-stream",
+  "matterv:type": "matterv:bool"
+}
+        </pre>
+        <p>
+          When the Thing Description contains <code>"base": "matter://2906C908D115D362-8FC7772401CD0696/"</code>, the
+          resolved target is <code>matter://2906C908D115D362-8FC7772401CD0696/1/0x0006/attributes/0x0000</code>.
+        </p>
+      </section>
+    </section>
+
+    <section id="vocabulary">
+      <h2>Matter Vocabulary</h2>
+      <p>
+        The examples use the prefix <code>matterv</code> for the provisional namespace. The prefix intentionally differs
+        from the <code>matter</code> URI scheme name so that vocabulary terms are not confused with the scheme.
+      </p>
+      <pre class="example json" title="Vocabulary prefix">
+{
+  "matterv": "https://www.w3.org/2026/wot/matter"
+}
+      </pre>
+      <p>The namespace URI is provisional. It does not imply that a vocabulary is published at that location.</p>
+
+      <section id="form-terms">
+        <h3>Form Terms</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Vocabulary term</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>matterv:type</code></td>
+              <td>Matter data type of the attribute, used to encode and decode the value.</td>
+              <td>required on attribute Forms</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#data-types">Data Types</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:service</code></td>
+              <td>
+                Name of the Interaction Model action used to perform the operations of the Form, analogous to
+                <code>htv:methodName</code> in the HTTP binding, see <a href="#service-names">Service Names</a>.
+              </td>
+              <td>optional, default as in <a href="#service-names">Service Names</a></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#service-names">Service Names</a>)
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:minInterval</code></td>
+              <td>
+                Minimum interval between two reports of a subscription, in seconds, sent as
+                <code>MinIntervalFloor</code>, see <a href="#subscriptions">Subscriptions</a>.
+              </td>
+              <td>optional, default <code>0</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedShort"
+                  ><code>unsignedShort</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:maxInterval</code></td>
+              <td>
+                Upper bound of the maximum interval between two reports of a subscription, in seconds, sent as
+                <code>MaxIntervalCeiling</code>, see <a href="#subscriptions">Subscriptions</a>.
+              </td>
+              <td>optional, default chosen by the implementation</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedShort"
+                  ><code>unsignedShort</code></a
+                >, not less than <code>matterv:minInterval</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:pollingTime</code></td>
+              <td>
+                Requested polling interval for <code>observeproperty</code> with the <code>Read</code> service, in
+                milliseconds.
+              </td>
+              <td>optional</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedInt"><code>unsignedInt</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:timedRequest</code></td>
+              <td>
+                Timeout of a timed interaction, in milliseconds. When present, writes and commands are preceded by a
+                Timed Request, see <a href="#timed-interactions">Timed Interactions</a>.
+              </td>
+              <td>optional; required for elements that need a timed interaction</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedShort"
+                  ><code>unsignedShort</code></a
+                >, 1 to 65535
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:fabricFiltered</code></td>
+              <td>
+                Whether reads and subscriptions of fabric-scoped attributes and events are restricted to the fabric of
+                the Consumer.
+              </td>
+              <td>optional, default <code>true</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#boolean"><code>boolean</code></a>
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:scale</code></td>
+              <td>
+                Factor applied to the device value to obtain the application-facing value, see
+                <a href="#value-conversion">Value Conversion</a>.
+              </td>
+              <td>optional, default <code>1</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#double"><code>double</code></a
+                >, not zero
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:offset</code></td>
+              <td>
+                Summand applied after <code>matterv:scale</code>, see <a href="#value-conversion">Value Conversion</a>.
+              </td>
+              <td>optional, default <code>0</code></td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#double"><code>double</code></a>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="data-schema-terms">
+        <h3>Data Schema Terms</h3>
+        <p>
+          Command fields, event fields, and the members of structures are identified on the wire by a context tag, not
+          by name. The following terms annotate the WoT Data Schemas of the input and output of an Action, the data of
+          an Event, and the members of an <code>object</code> or the <code>items</code> of an <code>array</code> in a
+          Property, see <a href="#structures">Structures and Lists</a>.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Vocabulary term</th>
+              <th>Description</th>
+              <th>Assignment</th>
+              <th>Value</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>matterv:fieldId</code></td>
+              <td>Context tag of the field or structure member, as defined by the cluster specification.</td>
+              <td>required on every member of a command, event, or structure</td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#unsignedByte"
+                  ><code>unsignedByte</code></a
+                >
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:type</code></td>
+              <td>Matter data type of the field, structure member, or list element.</td>
+              <td>
+                required on every member of a command, event, or structure, and on the <code>items</code> of a list
+              </td>
+              <td>
+                <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a> (one of
+                the values in <a href="#data-types">Data Types</a>)
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section id="data-types">
+        <h3>Data Types</h3>
+        <p>
+          The binding identifies Matter data types with terms from the Matter vocabulary. They are the base data types
+          of [[MATTER-CORE]], encoded in the Matter TLV format. The derived data types of the specification, such as
+          <code>percent</code>, <code>temperature</code>, <code>epoch-s</code>, or <code>node-id</code>, are declared
+          with their base type. The last column gives the recommended WoT Data Schema.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Value</th>
+              <th>Matter data type</th>
+              <th>WoT Data Schema recommendation</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>matterv:bool</code></td>
+              <td>Boolean</td>
+              <td><code>boolean</code></td>
+            </tr>
+            <tr>
+              <td>
+                <code>matterv:uint8</code>, <code>matterv:uint16</code>, <code>matterv:uint24</code>,
+                <code>matterv:uint32</code>, <code>matterv:uint40</code>, <code>matterv:uint48</code>,
+                <code>matterv:uint56</code>, <code>matterv:uint64</code>
+              </td>
+              <td>Unsigned integer of 8 to 64 bits</td>
+              <td><code>integer</code>, minimum 0, maximum 2<sup>n</sup> &minus; 1</td>
+            </tr>
+            <tr>
+              <td>
+                <code>matterv:int8</code>, <code>matterv:int16</code>, <code>matterv:int24</code>,
+                <code>matterv:int32</code>, <code>matterv:int40</code>, <code>matterv:int48</code>,
+                <code>matterv:int56</code>, <code>matterv:int64</code>
+              </td>
+              <td>Signed integer of 8 to 64 bits</td>
+              <td>
+                <code>integer</code>, minimum &minus;2<sup>n&minus;1</sup>, maximum 2<sup>n&minus;1</sup> &minus; 1
+              </td>
+            </tr>
+            <tr>
+              <td><code>matterv:single</code></td>
+              <td>IEEE 754 single precision floating point</td>
+              <td><code>number</code></td>
+            </tr>
+            <tr>
+              <td><code>matterv:double</code></td>
+              <td>IEEE 754 double precision floating point</td>
+              <td><code>number</code></td>
+            </tr>
+            <tr>
+              <td><code>matterv:enum8</code>, <code>matterv:enum16</code></td>
+              <td>Enumeration of 8 or 16 bits</td>
+              <td><code>integer</code>, with <code>enum</code> listing the defined values</td>
+            </tr>
+            <tr>
+              <td>
+                <code>matterv:map8</code>, <code>matterv:map16</code>, <code>matterv:map32</code>,
+                <code>matterv:map64</code>
+              </td>
+              <td>Bitmap of 8 to 64 bits</td>
+              <td><code>integer</code>, minimum 0</td>
+            </tr>
+            <tr>
+              <td><code>matterv:string</code></td>
+              <td>Character string in UTF-8</td>
+              <td><code>string</code></td>
+            </tr>
+            <tr>
+              <td><code>matterv:octstr</code></td>
+              <td>Octet string</td>
+              <td><code>string</code>, with <code>contentEncoding</code> <code>base64</code></td>
+            </tr>
+            <tr>
+              <td><code>matterv:struct</code></td>
+              <td>Structure of fields with context tags</td>
+              <td><code>object</code>, see <a href="#structures">Structures and Lists</a></td>
+            </tr>
+            <tr>
+              <td><code>matterv:list</code></td>
+              <td>List of elements of one type</td>
+              <td><code>array</code>, see <a href="#structures">Structures and Lists</a></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          A value of a nullable element is encoded as the TLV null element and is represented as the JSON value
+          <code>null</code>. Authors SHOULD declare such elements with a WoT Data Schema that admits <code>null</code>,
+          for example with <code>oneOf</code>. Integers beyond the range of &plusmn;2<sup>53</sup> cannot be represented
+          exactly by many JSON implementations; Consumers SHOULD preserve the full range of 64-bit values.
+        </p>
+      </section>
+
+      <section id="service-names">
+        <h3>Service Names</h3>
+        <p>
+          A Form MAY name the Interaction Model action that performs its operations with <code>matterv:service</code>,
+          in the same way that <code>htv:methodName</code> names the HTTP method in the HTTP binding. When the term is
+          absent, a Consumer uses the default service for the operation given below.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>Value</th>
+              <th>Interaction Model action</th>
+              <th>Default for</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>Read</code></td>
+              <td>Read Request and Report Data</td>
+              <td><code>readproperty</code></td>
+            </tr>
+            <tr>
+              <td><code>Write</code></td>
+              <td>Write Request and Write Response, preceded by a Timed Request when required</td>
+              <td><code>writeproperty</code></td>
+            </tr>
+            <tr>
+              <td><code>Subscribe</code></td>
+              <td>Subscribe Request, Report Data, and Subscribe Response</td>
+              <td>
+                <code>observeproperty</code>, <code>unobserveproperty</code>, <code>subscribeevent</code>,
+                <code>unsubscribeevent</code>
+              </td>
+            </tr>
+            <tr>
+              <td><code>Invoke</code></td>
+              <td>Invoke Request and Invoke Response, preceded by a Timed Request when required</td>
+              <td><code>invokeaction</code></td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          <code>Read</code> MUST only be used with <code>readproperty</code>, <code>observeproperty</code>, and
+          <code>unobserveproperty</code>, <code>Write</code> only with <code>writeproperty</code>,
+          <code>Subscribe</code> only with <code>observeproperty</code>, <code>unobserveproperty</code>,
+          <code>subscribeevent</code>, and <code>unsubscribeevent</code>, and <code>Invoke</code> only with
+          <code>invokeaction</code>. A Form that names a service therefore carries only the matching operations, and a
+          property that is both readable and observable with a subscription then uses one Form per service, as in the
+          HTTP binding.
+        </p>
+      </section>
+    </section>
+
+    <section id="operation-mappings">
+      <h2>Operation Mappings</h2>
+
+      <section id="default-mappings">
+        <h3>Default Mappings</h3>
+        <table class="def">
+          <thead>
+            <tr>
+              <th>WoT operation</th>
+              <th><code>matterv:service</code></th>
+              <th>Matter behavior</th>
+              <th>Requirements</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>readproperty</code></td>
+              <td><code>Read</code></td>
+              <td>
+                Send a Read Request with one AttributePathIB for the endpoint, cluster, and attribute of the Form, with
+                <code>FabricFiltered</code> set to <code>matterv:fabricFiltered</code>, and decode the returned
+                AttributeDataIB according to <code>matterv:type</code>.
+              </td>
+              <td>The Form MUST address an attribute.</td>
+            </tr>
+            <tr>
+              <td><code>writeproperty</code></td>
+              <td><code>Write</code></td>
+              <td>
+                Encode the supplied value according to <code>matterv:type</code> and send a Write Request with one
+                AttributeDataIB. The operation succeeds when the AttributeStatusIB reports <code>SUCCESS</code>.
+              </td>
+              <td>
+                The Form MUST address an attribute. The property MUST NOT be declared <code>readOnly: true</code>.
+              </td>
+            </tr>
+            <tr>
+              <td><code>observeproperty</code></td>
+              <td><code>Subscribe</code></td>
+              <td>
+                Establish a subscription to the attribute, see <a href="#subscriptions">Subscriptions</a>, and notify
+                the Consumer with every reported value.
+              </td>
+              <td><code>observable</code> SHOULD be <code>true</code>.</td>
+            </tr>
+            <tr>
+              <td><code>unobserveproperty</code></td>
+              <td>The service of <code>observeproperty</code></td>
+              <td>Stop polling, or end the subscription that <code>observeproperty</code> established.</td>
+              <td>The Form MUST also carry <code>observeproperty</code>.</td>
+            </tr>
+            <tr>
+              <td><code>invokeaction</code></td>
+              <td><code>Invoke</code></td>
+              <td>
+                Encode the Action input as the command fields and send an Invoke Request with one CommandDataIB, see
+                <a href="#commands">Commands</a>.
+              </td>
+              <td>The Form MUST address a command.</td>
+            </tr>
+            <tr>
+              <td><code>subscribeevent</code></td>
+              <td><code>Subscribe</code></td>
+              <td>
+                Establish a subscription with one EventPathIB for the event, see
+                <a href="#subscriptions">Subscriptions</a>, and deliver every reported event to the Consumer.
+              </td>
+              <td>The Form MUST address an event.</td>
+            </tr>
+            <tr>
+              <td><code>unsubscribeevent</code></td>
+              <td><code>Subscribe</code></td>
+              <td>End the subscription that <code>subscribeevent</code> established.</td>
+              <td>The Form MUST also carry <code>subscribeevent</code>.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p>
+          The <code>matterv:service</code> column gives the default service of each operation when the Form does not
+          name one, see <a href="#service-names">Service Names</a>. Forms that address attributes carry only property
+          operations, Forms that address commands only <code>invokeaction</code>, and Forms that address events only
+          <code>subscribeevent</code> and <code>unsubscribeevent</code>.
+        </p>
+        <p>
+          When a node answers an operation with a status other than <code>SUCCESS</code>, the operation fails and an
+          implementation SHOULD report the name of the status to the application, such as
+          <code>UNSUPPORTED_ATTRIBUTE</code>, <code>UNSUPPORTED_WRITE</code>, <code>CONSTRAINT_ERROR</code>,
+          <code>UNSUPPORTED_ACCESS</code>, or <code>NEEDS_TIMED_INTERACTION</code>, together with the cluster-specific
+          status, when present [[MATTER-CORE]].
+        </p>
+      </section>
+
+      <section id="subscriptions">
+        <h3>Subscriptions</h3>
+        <p>
+          Matter has a push mechanism that every node supports: with a Subscribe Request, a client asks the node to send
+          Report Data messages when an attribute changes or an event occurs, and at least once per maximum interval
+          [[MATTER-CORE]]. An implementation sends <code>matterv:minInterval</code> as <code>MinIntervalFloor</code> and
+          <code>matterv:maxInterval</code> as <code>MaxIntervalCeiling</code>, and the node may choose a larger maximum
+          interval than requested. A Form MUST NOT carry <code>matterv:minInterval</code> or
+          <code>matterv:maxInterval</code> unless it uses the <code>Subscribe</code> service.
+        </p>
+        <p>
+          An implementation MAY combine the subscriptions of several Forms to the same node into one subscription with
+          several paths, which saves resources on nodes that support only a few subscriptions. It MUST treat a
+          subscription as lost when no report arrives within the negotiated maximum interval, plus the expected
+          transport latency, and SHOULD then establish it again. When the Consumer ends the observation or the event
+          subscription, an implementation MUST end the subscription, for example by answering the next report with the
+          status <code>INVALID_SUBSCRIPTION</code>, so that the node releases it.
+        </p>
+        <p>
+          Polling is an alternative for Consumers that cannot hold a subscription: a Form that names the
+          <code>Read</code> service for <code>observeproperty</code> is realized by polling with Read Requests. An
+          implementation SHOULD use <code>matterv:pollingTime</code> when supplied and MAY enforce a minimum interval to
+          protect the node and the network, in particular a sleepy Thread device. A Form MUST NOT carry
+          <code>matterv:pollingTime</code> unless it names the <code>Read</code> service.
+        </p>
+        <pre class="example json" title="Observation with a subscription">
+{
+  "href": "1/0x0402/attributes/0x0000",
+  "op": ["observeproperty", "unobserveproperty"],
+  "contentType": "application/octet-stream",
+  "matterv:type": "matterv:int16",
+  "matterv:service": "Subscribe",
+  "matterv:minInterval": 1,
+  "matterv:maxInterval": 60,
+  "matterv:scale": 0.01
+}
+        </pre>
+      </section>
+
+      <section id="commands">
+        <h3>Commands</h3>
+        <p>
+          An Action affordance maps to one command. The <code>input</code> of the Action is an <code>object</code> whose
+          members are the fields of the command, each annotated with <code>matterv:fieldId</code> and
+          <code>matterv:type</code>. An implementation encodes the members that are present as a TLV structure with the
+          given context tags and omits absent optional fields. A command without fields has no <code>input</code>.
+        </p>
+        <p>
+          A node answers a command either with a status or with a response command, depending on the definition of the
+          command [[MATTER-CLUSTERS]]:
+        </p>
+        <ul>
+          <li>when the node answers with the status <code>SUCCESS</code>, the Action completes without output;</li>
+          <li>
+            when the node answers with a response command, the Action completes with an <code>output</code> object whose
+            members are the fields of the response command, decoded according to the <code>matterv:fieldId</code> and
+            <code>matterv:type</code> of the members of the <code>output</code> Data Schema; and
+          </li>
+          <li>when the node answers with any other status, the Action fails.</li>
+        </ul>
+        <pre class="example json" title="Command with fields">
+{
+  "MoveToLevel": {
+    "input": {
+      "type": "object",
+      "properties": {
+        "Level": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 254,
+          "matterv:fieldId": 0,
+          "matterv:type": "matterv:uint8"
+        },
+        "TransitionTime": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 65534,
+          "matterv:fieldId": 1,
+          "matterv:type": "matterv:uint16"
+        },
+        "OptionsMask": {
+          "type": "integer",
+          "matterv:fieldId": 2,
+          "matterv:type": "matterv:map8"
+        },
+        "OptionsOverride": {
+          "type": "integer",
+          "matterv:fieldId": 3,
+          "matterv:type": "matterv:map8"
+        }
+      },
+      "required": ["Level", "TransitionTime", "OptionsMask", "OptionsOverride"]
+    },
+    "forms": [
+      {
+        "href": "1/0x0008/commands/0x00",
+        "op": ["invokeaction"],
+        "contentType": "application/octet-stream"
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="timed-interactions">
+        <h3>Timed Interactions</h3>
+        <p>
+          Some writes and commands, such as the commands that lock or unlock a door, require a timed interaction, which
+          protects them against delayed or replayed messages [[MATTER-CORE]]. When a Form carries
+          <code>matterv:timedRequest</code>, an implementation MUST send a Timed Request with that timeout before the
+          Write Request or Invoke Request, and MUST send the Write Request or Invoke Request with
+          <code>TimedRequest</code> set. A Form for an element that the cluster specification marks as requiring a timed
+          interaction MUST carry <code>matterv:timedRequest</code>; otherwise the node rejects the operation with
+          <code>NEEDS_TIMED_INTERACTION</code>.
+        </p>
+        <p>
+          A Form MUST NOT carry <code>matterv:timedRequest</code> unless it carries <code>writeproperty</code> or
+          <code>invokeaction</code>.
+        </p>
+      </section>
+
+      <section id="event-mappings">
+        <h3>Events</h3>
+        <p>
+          An Event affordance maps to one event. The <code>data</code> of the Event is an <code>object</code> whose
+          members are the fields of the event, each annotated with <code>matterv:fieldId</code> and
+          <code>matterv:type</code>. An implementation decodes every reported EventDataIB of the event into such an
+          object and delivers the events in the order of their event numbers.
+        </p>
+        <p>
+          Nodes keep events in a buffer and report the buffered events when a subscription is established. An
+          implementation SHOULD request only events with an event number higher than the last one it delivered, with the
+          <code>EventFilters</code> of the Subscribe Request, so that the Consumer does not receive an event twice after
+          the subscription is established again.
+        </p>
+      </section>
+    </section>
+
+    <section id="payload-mapping">
+      <h2>Payload Mapping</h2>
+      <p>
+        Values are represented at the WoT Consumer boundary as the JSON value compatible with the WoT Data Schema of the
+        affordance. The binding implementation converts between that value and the Matter TLV encoding, applying
+        <a href="#value-conversion">Value Conversion</a> when it is declared.
+      </p>
+      <p>
+        A Consumer MUST use both the WoT Data Schema and the Matter terms. The WoT Data Schema describes the
+        application-facing value, while <code>matterv:type</code> and <code>matterv:fieldId</code> identify the device
+        representation. An implementation MUST reject a reported value whose TLV element type does not match the
+        declared <code>matterv:type</code>.
+      </p>
+
+      <section id="value-conversion">
+        <h3>Value Conversion</h3>
+        <p>
+          Matter clusters frequently report scaled integers, for example the MeasuredValue of the Temperature
+          Measurement cluster in hundredths of a degree Celsius in an <code>matterv:int16</code> attribute. A Form MAY
+          therefore carry <code>matterv:scale</code> and <code>matterv:offset</code>. The value of
+          <code>matterv:scale</code> MUST NOT be zero, because a zero factor loses the raw value on reads and makes the
+          inverse conversion on writes undefined; a Consumer MUST reject a Form with a zero <code>matterv:scale</code>.
+        </p>
+        <p>
+          When reading, a Consumer computes the application-facing value as
+          <code>value = raw &times; matterv:scale + matterv:offset</code>, and when writing it applies the inverse,
+          <code>raw = (value &minus; matterv:offset) / matterv:scale</code>, rounding to the nearest representable value
+          of the declared <code>matterv:type</code>. A <code>null</code> value is passed through unchanged. These are
+          the same two terms, with the same semantics, as in the Modbus, EtherNet/IP, S7Comm, and ADS bindings, so that
+          an author learns one rule for all of them.
+        </p>
+        <pre class="example json" title="Temperature in degrees Celsius">
+{
+  "href": "1/0x0402/attributes/0x0000",
+  "op": ["readproperty"],
+  "contentType": "application/octet-stream",
+  "matterv:type": "matterv:int16",
+  "matterv:scale": 0.01
+}
+        </pre>
+      </section>
+
+      <section id="structures">
+        <h3>Structures and Lists</h3>
+        <p>
+          An attribute of the type <code>matterv:struct</code> is exchanged as a JSON object. Its WoT Data Schema is an
+          <code>object</code> whose members carry <code>matterv:fieldId</code> and <code>matterv:type</code>, in the
+          same way as the fields of a command. An attribute of the type <code>matterv:list</code> is exchanged as a JSON
+          array. Its WoT Data Schema is an <code>array</code> whose <code>items</code> carry <code>matterv:type</code>,
+          and, for a list of structures, members with <code>matterv:fieldId</code> and <code>matterv:type</code>.
+        </p>
+        <p>
+          A structure member or list element of the type <code>matterv:struct</code> or <code>matterv:list</code> is
+          described in the same way, recursively. A Consumer SHOULD ignore received structure members whose context tag
+          is not described, which lets newer revisions of a cluster add fields.
+        </p>
+        <pre class="example json" title="List attribute">
+{
+  "PartsList": {
+    "type": "array",
+    "readOnly": true,
+    "items": {
+      "type": "integer",
+      "matterv:type": "matterv:uint16"
+    },
+    "forms": [
+      {
+        "href": "0/0x001D/attributes/0x0003",
+        "op": ["readproperty"],
+        "contentType": "application/octet-stream",
+        "matterv:type": "matterv:list"
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="contenttype">
+        <h3>Matter <code>contentType</code></h3>
+        <p>
+          Matter transports values only in the binary TLV encoding, as described in
+          <a href="#data-types">Data Types</a>. Since there is no other option and to avoid falling back to the
+          <a href="https://www.w3.org/TR/2023/REC-wot-thing-description11-20231205/#sec-default-values">default</a>
+          of <code>application/json</code>, <code>contentType</code> MUST always be set to
+          <code>application/octet-stream</code>.
+        </p>
+      </section>
+    </section>
+
+    <section id="security">
+      <h2>Security Scheme</h2>
+      <p>
+        Every interaction of this binding takes place over a CASE session, which authenticates both the Consumer and the
+        node with their operational certificates and encrypts and authenticates every message [[MATTER-CORE]]. This
+        binding defines the security scheme <code>matterv:CASESecurityScheme</code> to express that requirement. It has
+        no further members: the operational certificate, its private key, and the trusted root certificate of the fabric
+        are configuration of the Consumer and MUST NOT be carried in a Thing Description.
+      </p>
+      <pre class="example json" title="Security definition">
+{
+  "securityDefinitions": {
+    "case_sc": {
+      "scheme": "matterv:CASESecurityScheme"
+    }
+  },
+  "security": ["case_sc"]
+}
+      </pre>
+      <p>
+        A Thing Description for a Matter node MUST use <code>matterv:CASESecurityScheme</code> and MUST NOT use
+        <code>nosec</code>, because a node never answers interactions outside a secure session.
+      </p>
+    </section>
+
+    <section id="security-considerations" class="informative">
+      <h2>Security Considerations</h2>
+      <p>
+        Matter provides strong authentication and confidentiality for the interactions of this binding. The security of
+        a deployment rests on the secrecy of the onboarding payload during commissioning, on the protection of the
+        operational private key of the Consumer, and on the access control list of the node, which determines what a
+        member of the fabric may do. An access control entry that grants the Consumer the <em>Administer</em> privilege
+        lets it change the access control list itself; Consumers SHOULD be granted only the privilege that their
+        operations require.
+      </p>
+      <p>
+        A Thing Description reveals the compressed fabric identifier and the node ID, which a node advertises on the
+        local network anyway, and the endpoints and clusters it implements, which reveal the device type. It MUST NOT
+        contain the onboarding payload, the setup passcode, network credentials, or operational keys. A Thing
+        Description is not a credential, and possessing it does not let a Consumer interact with a node.
+      </p>
+      <p>
+        Writes and commands that affect physical safety or access, such as door locks, SHOULD be described with
+        <code>matterv:timedRequest</code> even when the cluster does not require it, so that a delayed message is not
+        executed later.
+      </p>
+    </section>
+
+    <section id="examples" class="informative">
+      <h2>Examples</h2>
+
+      <section id="example-light">
+        <h3>Dimmable Light</h3>
+        <pre class="example json" title="Dimmable light Thing Description">
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "matterv": "https://www.w3.org/2026/wot/matter"
+    }
+  ],
+  "id": "urn:example:matter:living-room-light",
+  "title": "Living Room Light",
+  "base": "matter://2906C908D115D362-8FC7772401CD0696/",
+  "securityDefinitions": {
+    "case_sc": {
+      "scheme": "matterv:CASESecurityScheme"
+    }
+  },
+  "security": ["case_sc"],
+  "properties": {
+    "OnOff": {
+      "title": "On",
+      "type": "boolean",
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "1/0x0006/attributes/0x0000",
+          "op": ["readproperty"],
+          "contentType": "application/octet-stream",
+          "matterv:type": "matterv:bool"
+        },
+        {
+          "href": "1/0x0006/attributes/0x0000",
+          "op": ["observeproperty", "unobserveproperty"],
+          "contentType": "application/octet-stream",
+          "matterv:type": "matterv:bool",
+          "matterv:service": "Subscribe",
+          "matterv:minInterval": 0,
+          "matterv:maxInterval": 60
+        }
+      ]
+    },
+    "CurrentLevel": {
+      "title": "Brightness level",
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 254
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "readOnly": true,
+      "forms": [
+        {
+          "href": "1/0x0008/attributes/0x0000",
+          "op": ["readproperty"],
+          "contentType": "application/octet-stream",
+          "matterv:type": "matterv:uint8"
+        }
+      ]
+    },
+    "VendorName": {
+      "type": "string",
+      "maxLength": 32,
+      "readOnly": true,
+      "forms": [
+        {
+          "href": "0/0x0028/attributes/0x0001",
+          "op": ["readproperty"],
+          "contentType": "application/octet-stream",
+          "matterv:type": "matterv:string"
+        }
+      ]
+    }
+  },
+  "actions": {
+    "Toggle": {
+      "forms": [
+        {
+          "href": "1/0x0006/commands/0x02",
+          "op": ["invokeaction"],
+          "contentType": "application/octet-stream"
+        }
+      ]
+    },
+    "MoveToLevel": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "Level": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 254,
+            "matterv:fieldId": 0,
+            "matterv:type": "matterv:uint8"
+          },
+          "TransitionTime": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65534,
+            "matterv:fieldId": 1,
+            "matterv:type": "matterv:uint16"
+          },
+          "OptionsMask": {
+            "type": "integer",
+            "matterv:fieldId": 2,
+            "matterv:type": "matterv:map8"
+          },
+          "OptionsOverride": {
+            "type": "integer",
+            "matterv:fieldId": 3,
+            "matterv:type": "matterv:map8"
+          }
+        },
+        "required": ["Level", "TransitionTime", "OptionsMask", "OptionsOverride"]
+      },
+      "forms": [
+        {
+          "href": "1/0x0008/commands/0x00",
+          "op": ["invokeaction"],
+          "contentType": "application/octet-stream"
+        }
+      ]
+    }
+  }
+}
+        </pre>
+      </section>
+
+      <section id="example-sensor">
+        <h3>Temperature Sensor with Polling</h3>
+        <pre class="example json" title="Temperature sensor on a Thread network">
+{
+  "MeasuredValue": {
+    "title": "Temperature",
+    "oneOf": [
+      {
+        "type": "number",
+        "minimum": -273.15,
+        "maximum": 327.67
+      },
+      {
+        "type": "null"
+      }
+    ],
+    "unit": "Cel",
+    "readOnly": true,
+    "observable": true,
+    "forms": [
+      {
+        "href": "1/0x0402/attributes/0x0000",
+        "op": ["readproperty", "observeproperty", "unobserveproperty"],
+        "contentType": "application/octet-stream",
+        "matterv:type": "matterv:int16",
+        "matterv:service": "Read",
+        "matterv:pollingTime": 30000,
+        "matterv:scale": 0.01
+      }
+    ]
+  }
+}
+        </pre>
+      </section>
+
+      <section id="example-door-lock">
+        <h3>Door Lock with Timed Commands and Events</h3>
+        <pre class="example json" title="Door lock Thing Description">
+{
+  "@context": [
+    "https://www.w3.org/2022/wot/td/v1.1",
+    {
+      "matterv": "https://www.w3.org/2026/wot/matter"
+    }
+  ],
+  "id": "urn:example:matter:front-door",
+  "title": "Front Door Lock",
+  "base": "matter://2906C908D115D362-00000000000000A1/",
+  "securityDefinitions": {
+    "case_sc": {
+      "scheme": "matterv:CASESecurityScheme"
+    }
+  },
+  "security": ["case_sc"],
+  "properties": {
+    "LockState": {
+      "title": "Lock state",
+      "description": "0 not fully locked, 1 locked, 2 unlocked, 3 unlatched",
+      "oneOf": [
+        {
+          "type": "integer",
+          "enum": [0, 1, 2, 3]
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "readOnly": true,
+      "observable": true,
+      "forms": [
+        {
+          "href": "1/0x0101/attributes/0x0000",
+          "op": ["readproperty"],
+          "contentType": "application/octet-stream",
+          "matterv:type": "matterv:enum8"
+        },
+        {
+          "href": "1/0x0101/attributes/0x0000",
+          "op": ["observeproperty", "unobserveproperty"],
+          "contentType": "application/octet-stream",
+          "matterv:type": "matterv:enum8",
+          "matterv:service": "Subscribe",
+          "matterv:maxInterval": 300
+        }
+      ]
+    }
+  },
+  "actions": {
+    "LockDoor": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "PINCode": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "matterv:fieldId": 0,
+            "matterv:type": "matterv:octstr"
+          }
+        }
+      },
+      "forms": [
+        {
+          "href": "1/0x0101/commands/0x00",
+          "op": ["invokeaction"],
+          "contentType": "application/octet-stream",
+          "matterv:timedRequest": 10000
+        }
+      ]
+    },
+    "UnlockDoor": {
+      "input": {
+        "type": "object",
+        "properties": {
+          "PINCode": {
+            "type": "string",
+            "contentEncoding": "base64",
+            "matterv:fieldId": 0,
+            "matterv:type": "matterv:octstr"
+          }
+        }
+      },
+      "forms": [
+        {
+          "href": "1/0x0101/commands/0x01",
+          "op": ["invokeaction"],
+          "contentType": "application/octet-stream",
+          "matterv:timedRequest": 10000
+        }
+      ]
+    }
+  },
+  "events": {
+    "LockOperation": {
+      "data": {
+        "type": "object",
+        "properties": {
+          "LockOperationType": {
+            "type": "integer",
+            "matterv:fieldId": 0,
+            "matterv:type": "matterv:enum8"
+          },
+          "OperationSource": {
+            "type": "integer",
+            "matterv:fieldId": 1,
+            "matterv:type": "matterv:enum8"
+          }
+        }
+      },
+      "forms": [
+        {
+          "href": "1/0x0101/events/0x02",
+          "op": ["subscribeevent", "unsubscribeevent"],
+          "contentType": "application/octet-stream",
+          "matterv:maxInterval": 300
+        }
+      ]
+    }
+  }
+}
+        </pre>
+      </section>
+    </section>
+
+    <section id="implementation-notes" class="informative">
+      <h2>Implementation Notes</h2>
+      <p>This binding was informed by an open-source implementation.</p>
+      <p>The Matter driver of the OPC Foundation UA Edge Translator [[UA-EDGETRANSLATOR-MATTER]] currently:</p>
+      <ul>
+        <li>
+          acts as a Matter controller with a fabric of its own, and announces the binding URI
+          <code>https://www.w3.org/2026/wot/matter</code>;
+        </li>
+        <li>
+          accepts the node URI <code>matter://{compressed fabric ID}-{node ID}/</code> of this binding for nodes that
+          are already members of its fabric, and rejects node URIs of other fabrics and of unknown nodes. It locates
+          nodes with DNS-SD queries for <code>_matter._tcp</code> and compares the compressed fabric ID of the instance
+          name numerically;
+        </li>
+        <li>
+          additionally accepts the endpoint
+          <code>matter://{device name}/{Thread operational dataset}/{onboarding payload}</code>, with the Thread
+          operational dataset in hexadecimal and the onboarding payload in the Base38 form of the QR code, without the
+          prefix <code>MT:</code>. When the device is not yet a member of its fabric, the driver commissions it over
+          Bluetooth Low Energy onto the Thread network, waits up to 60 seconds for its operational discovery, and then
+          assigns the device name to the node. This binding leaves commissioning out of scope and keeps the onboarding
+          payload and the network credentials out of the Thing Description, see
+          <a href="#prerequisites">Commissioning and Access Control</a>;
+        </li>
+        <li>
+          reads and writes the attribute that the <a href="#element-path">element path</a> in
+          <code>href</code> addresses, and takes <code>matterv:type</code>, <code>matterv:scale</code>,
+          <code>matterv:offset</code>, <code>matterv:fabricFiltered</code>, and <code>matterv:timedRequest</code> from
+          the Form, rejecting a zero <code>matterv:scale</code>. It requires <code>matterv:type</code> for writes,
+          rejects values outside the range of the type, and decodes structures and lists into JSON whose member names
+          are the context tags of the fields; it does not write structures and lists, and does not check a reported
+          value against <code>matterv:type</code>;
+        </li>
+        <li>
+          realizes <code>observeproperty</code> by polling with Read Requests at <code>matterv:pollingTime</code>, with
+          a default interval of one second, and does not implement the <code>Subscribe</code> service,
+          <code>matterv:service</code>, <code>matterv:minInterval</code>, <code>matterv:maxInterval</code>, or Events;
+        </li>
+        <li>
+          invokes the command that the element path of a Form of an Action addresses on the node of the Thing
+          Description, and sends a Timed Request first when the Form carries <code>matterv:timedRequest</code>. It
+          encodes the input arguments as the command fields in their order, with the context tags 0, 1, 2, and so on,
+          and leaves out a field whose argument is <code>null</code>, where this binding names the fields of the input
+          object with <code>matterv:fieldId</code>. The Action completes on the status <code>SUCCESS</code>, completes
+          with the fields of a response command as JSON whose member names are their context tags, and fails with any
+          other status;
+        </li>
+        <li>
+          still supports its earlier Forms, which name the property <code>{device name}:{cluster name}</code> and read
+          attribute <code>0</code> of the cluster on endpoint <code>1</code>, take the data type from the unprefixed
+          Form member <code>type</code> and the polling interval from <code>pollingTime</code>, and map an Action named
+          after a cluster to its commands, with the command ID in the first input argument. The Form member
+          <code>type</code> <code>xsd:timedCommand</code> sends a timed command with a timeout of 10 seconds, which this
+          binding expresses with <code>matterv:timedRequest</code>; and
+        </li>
+        <li>
+          offers an Action <code>fetch descriptions</code> that reads the Descriptor cluster of a node, and does not
+          create Thing Descriptions.
+        </li>
+      </ul>
+    </section>
+  </body>
+</html>

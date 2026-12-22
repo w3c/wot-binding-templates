@@ -1846,12 +1846,10 @@ data-type       = type-name [ "(" length ")" ]
           length in bytes, and rejects values that do not fit;
         </li>
         <li>
-          differs from this version of the binding in that it names the retentive timer devices <code>SS</code>,
-          <code>SC</code>, and <code>SN</code> instead of <code>STS</code>, <code>STC</code>, and <code>STN</code>, does
-          not support the step relay <code>S</code>, transfers the device numbers of <code>ZR</code> in decimal in ASCII
-          code, transfers <code>X</code> and <code>Y</code> of iQ-F controllers in ASCII code in octal, as this binding
-          specifies for <code>asciiOctal</code>, without accepting that value, applies the limits of 960 words and 7168
-          bits regardless of series and data code, and accepts the 4E frame for iQ-F controllers; and
+          supports every device of this binding, transfers device numbers in ASCII code as described in
+          <a href="#devices">Devices</a>, including <code>asciiOctal</code> on iQ-F controllers, rejects the 4E frame
+          for iQ-F controllers, and checks every Form against the <a href="#transfer-limits">transfer limits</a> of the
+          declared series and data code; and
         </li>
         <li>
           still accepts Thing Descriptions in its earlier format, which describes a value with an <code>href</code> of
@@ -1859,7 +1857,9 @@ data-type       = type-name [ "(" length ")" ]
           <code>type</code> (<code>xsd:float</code>, <code>xsd:boolean</code>, <code>xsd:integer</code>, or
           <code>xsd:string</code>) and <code>pollingTime</code>, and maps them onto <code>mcv:REAL</code> or
           <code>mcv:LREAL</code>, <code>mcv:BOOL</code>, <code>mcv:INT</code> or <code>mcv:DINT</code>,
-          <code>mcv:STRING</code>, and <code>mcv:pollingTime</code>.
+          <code>mcv:STRING</code>, and <code>mcv:pollingTime</code>, reading the former device names <code>SS</code>,
+          <code>SC</code>, and <code>SN</code> of such an <code>href</code> as <code>STS</code>, <code>STC</code>, and
+          <code>STN</code>.
         </li>
       </ul>
       <p>The SLMP driver of Apache PLC4X [[PLC4X-SLMP]] currently:</p>

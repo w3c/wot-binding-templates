@@ -411,6 +411,35 @@
         }
       ]
     },
+    "formWithoutZr": {
+      "properties": {
+        "href": {
+          "not": {
+            "type": "string",
+            "pattern": "^(mc:|(?![A-Za-z][A-Za-z0-9+.-]*:))(.*/)?ZR[0-9]+(:|$)"
+          }
+        },
+        "mcv:device": {
+          "not": {
+            "const": "ZR"
+          }
+        }
+      }
+    },
+    "affordancesWithoutZr": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/formWithoutZr"
+            }
+          }
+        }
+      }
+    },
     "absoluteMcForm": {
       "if": {
         "required": ["href"],
@@ -551,7 +580,7 @@
       "$ref": "#/definitions/absoluteMcForms"
     },
     {
-      "description": "Controllers of the iQ-F series support only the 3E frame.",
+      "description": "Of the frame types covered by this binding, controllers of the iQ-F series support only the 3E frame.",
       "if": {
         "required": ["mcv:series"],
         "properties": {
@@ -564,6 +593,36 @@
         "properties": {
           "mcv:frame": {
             "const": "3E"
+          }
+        }
+      }
+    },
+    {
+      "description": "Controllers of the iQ-F series do not support the device ZR.",
+      "if": {
+        "required": ["mcv:series"],
+        "properties": {
+          "mcv:series": {
+            "const": "iQ-F"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/formWithoutZr"
+            }
+          },
+          "properties": {
+            "$ref": "#/definitions/affordancesWithoutZr"
+          },
+          "actions": {
+            "$ref": "#/definitions/affordancesWithoutZr"
+          },
+          "events": {
+            "$ref": "#/definitions/affordancesWithoutZr"
           }
         }
       }

@@ -240,10 +240,10 @@ station = 1*3DIGIT
         <ul>
           <li>
             <code>mcv:frame</code> selects the 3E frame (<code>3E</code>) or the 4E frame (<code>4E</code>), which adds
-            a serial number to match responses to requests. When absent, an implementation MUST use the 3E frame.
-            Controllers of the iQ-F series support only the 3E frame [[MC-PROTOCOL-IQF]], so a Thing Description whose
-            <code>mcv:series</code> is <code>iQ-F</code> MUST NOT declare the 4E frame, and a Consumer MUST reject one
-            that does.
+            a serial number to match responses to requests. When absent, an implementation MUST use the 3E frame. Of the
+            frame types covered by this binding, controllers of the iQ-F series support only the 3E frame
+            [[MC-PROTOCOL-IQF]], so a Thing Description whose <code>mcv:series</code> is <code>iQ-F</code> MUST NOT
+            declare the 4E frame, and a Consumer MUST reject one that does.
           </li>
           <li>
             <code>mcv:dataCode</code> selects binary code (<code>binary</code>), ASCII code (<code>ascii</code>), or,
@@ -748,7 +748,7 @@ data-type       = type-name [ "(" length ")" ]
               <td><code>ZR</code></td>
               <td>File register, serial number access</td>
               <td>word</td>
-              <td>decimal</td>
+              <td>decimal; not available on iQ-F</td>
               <td><code>0xB0</code></td>
             </tr>
             <tr>
@@ -802,8 +802,8 @@ data-type       = type-name [ "(" length ")" ]
         </p>
         <ul>
           <li>
-            The device number of <code>ZR</code> is transferred in hexadecimal, except on iQ-F controllers, which use
-            decimal. The address <code>ZR100</code> of a Q series controller is thus transferred as <code>000064</code>.
+            The device number of <code>ZR</code> is transferred in hexadecimal. The address <code>ZR100</code> is thus
+            transferred as <code>000064</code>.
           </li>
           <li>
             On iQ-F controllers, the device numbers of <code>X</code> and <code>Y</code> are transferred in hexadecimal
@@ -815,6 +815,11 @@ data-type       = type-name [ "(" length ")" ]
           In ASCII code, the device code is the device name, padded with <code>*</code>, except that the retentive timer
           devices <code>STS</code>, <code>STC</code>, and <code>STN</code> have the device codes <code>SS</code>,
           <code>SC</code>, and <code>SN</code> in the Q/L format [[MC-PROTOCOL]].
+        </p>
+        <p>
+          Controllers of the iQ-F series do not support the device <code>ZR</code> [[MC-PROTOCOL-IQF]], so a Form of a
+          Thing Description whose <code>mcv:series</code> is <code>iQ-F</code> MUST NOT address it, and a Consumer MUST
+          reject one that does.
         </p>
         <p>
           An implementation MUST reject an address whose device it does not support rather than accessing a different
@@ -1848,8 +1853,8 @@ data-type       = type-name [ "(" length ")" ]
         <li>
           supports every device of this binding, transfers device numbers in ASCII code as described in
           <a href="#devices">Devices</a>, including <code>asciiOctal</code> on iQ-F controllers, rejects the 4E frame
-          for iQ-F controllers, and checks every Form against the <a href="#transfer-limits">transfer limits</a> of the
-          declared series and data code; and
+          for iQ-F controllers, but does not yet reject <code>ZR</code> for them, and checks every Form against the
+          <a href="#transfer-limits">transfer limits</a> of the declared series and data code; and
         </li>
         <li>
           still accepts Thing Descriptions in its earlier format, which describes a value with an <code>href</code> of

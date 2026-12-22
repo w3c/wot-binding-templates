@@ -25,11 +25,11 @@
     },
     "mcBitDevice": {
       "type": "string",
-      "enum": ["X", "Y", "M", "L", "F", "V", "B", "SM", "SB", "DX", "DY", "TS", "TC", "SS", "SC", "CS", "CC"]
+      "enum": ["X", "Y", "M", "L", "F", "V", "B", "S", "SM", "SB", "DX", "DY", "TS", "TC", "STS", "STC", "CS", "CC"]
     },
     "mcWordDevice": {
       "type": "string",
-      "enum": ["D", "W", "R", "ZR", "SD", "SW", "TN", "SN", "CN", "Z"]
+      "enum": ["D", "W", "R", "ZR", "SD", "SW", "TN", "STN", "CN", "Z"]
     },
     "structureDefinition": {
       "type": "object",
@@ -235,7 +235,7 @@
           "description": "Address-bearing href with a device in decimal notation.",
           "properties": {
             "href": {
-              "pattern": "(^|/)(M|L|F|V|SM|TS|TC|SS|SC|CS|CC|D|R|ZR|SD|TN|SN|CN|Z)[0-9]+:(BOOL|WORD|INT|UINT|DWORD|DINT|UDINT|REAL|LREAL|TIME|STRING(\\([1-9][0-9]*\\))?|WSTRING(\\([1-9][0-9]*\\))?)$"
+              "pattern": "(^|/)(M|L|F|V|S|SM|TS|TC|STS|STC|CS|CC|D|R|ZR|SD|TN|STN|CN|Z)[0-9]+:(BOOL|WORD|INT|UINT|DWORD|DINT|UDINT|REAL|LREAL|TIME|STRING(\\([1-9][0-9]*\\))?|WSTRING(\\([1-9][0-9]*\\))?)$"
             }
           }
         },
@@ -244,7 +244,7 @@
           "required": ["mcv:structureDefinition"],
           "properties": {
             "href": {
-              "pattern": "(^|/)((X|Y|B|W|SB|SW|DX|DY)[0-9A-Fa-f]+|(M|L|F|V|SM|TS|TC|SS|SC|CS|CC|D|R|ZR|SD|TN|SN|CN|Z)[0-9]+)$"
+              "pattern": "(^|/)((X|Y|B|W|SB|SW|DX|DY)[0-9A-Fa-f]+|(M|L|F|V|S|SM|TS|TC|STS|STC|CS|CC|D|R|ZR|SD|TN|STN|CN|Z)[0-9]+)$"
             }
           }
         },
@@ -259,7 +259,7 @@
           "not": {
             "properties": {
               "href": {
-                "pattern": "(^|/)((D|R|ZR|SD|TN|SN|CN|Z)[0-9]+|(W|SW)[0-9A-Fa-f]+):BOOL$"
+                "pattern": "(^|/)((D|R|ZR|SD|TN|STN|CN|Z)[0-9]+|(W|SW)[0-9A-Fa-f]+):BOOL$"
               }
             }
           }
@@ -411,6 +411,35 @@
         }
       ]
     },
+    "formWithoutZr": {
+      "properties": {
+        "href": {
+          "not": {
+            "type": "string",
+            "pattern": "^(mc:|(?![A-Za-z][A-Za-z0-9+.-]*:))(.*/)?ZR[0-9]+(:|$)"
+          }
+        },
+        "mcv:device": {
+          "not": {
+            "const": "ZR"
+          }
+        }
+      }
+    },
+    "affordancesWithoutZr": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/formWithoutZr"
+            }
+          }
+        }
+      }
+    },
     "absoluteMcForm": {
       "if": {
         "required": ["href"],
@@ -533,7 +562,7 @@
     },
     "mcv:dataCode": {
       "type": "string",
-      "enum": ["binary", "ascii"]
+      "enum": ["binary", "ascii", "asciiOctal"]
     },
     "mcv:ioNumber": {
       "type": "integer",
@@ -549,6 +578,73 @@
   "allOf": [
     {
       "$ref": "#/definitions/absoluteMcForms"
+    },
+    {
+      "description": "Of the frame types covered by this binding, controllers of the iQ-F series support only the 3E frame.",
+      "if": {
+        "required": ["mcv:series"],
+        "properties": {
+          "mcv:series": {
+            "const": "iQ-F"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "mcv:frame": {
+            "const": "3E"
+          }
+        }
+      }
+    },
+    {
+      "description": "Controllers of the iQ-F series do not support the device ZR.",
+      "if": {
+        "required": ["mcv:series"],
+        "properties": {
+          "mcv:series": {
+            "const": "iQ-F"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "forms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/formWithoutZr"
+            }
+          },
+          "properties": {
+            "$ref": "#/definitions/affordancesWithoutZr"
+          },
+          "actions": {
+            "$ref": "#/definitions/affordancesWithoutZr"
+          },
+          "events": {
+            "$ref": "#/definitions/affordancesWithoutZr"
+          }
+        }
+      }
+    },
+    {
+      "description": "ASCII code with octal input and output numbers exists only on the iQ-F series.",
+      "if": {
+        "required": ["mcv:dataCode"],
+        "properties": {
+          "mcv:dataCode": {
+            "const": "asciiOctal"
+          }
+        }
+      },
+      "then": {
+        "required": ["mcv:series"],
+        "properties": {
+          "mcv:series": {
+            "const": "iQ-F"
+          }
+        }
+      }
     },
     {
       "if": {

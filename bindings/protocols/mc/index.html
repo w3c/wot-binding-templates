@@ -31,6 +31,11 @@
             publisher: "Mitsubishi Electric Corporation",
             date: "May 2022"
           },
+          "MC-PROTOCOL-IQF": {
+            title: "MELSEC iQ-F FX5 User's Manual (Communication), SH-082625ENG",
+            href: "https://dl.mitsubishielectric.com/dl/fa/document/manual/plcf/sh082625eng/sh082625engk.pdf",
+            publisher: "Mitsubishi Electric Corporation"
+          },
           "PLC4X-SLMP": {
             title: "Apache PLC4X, SLMP (Mitsubishi MELSEC) driver documentation, version 1.0.0",
             href: "https://plc4x.apache.org/plc4x/latest/users/protocols/slmp.html",
@@ -119,17 +124,21 @@
         points to transfer, in either bit units or 16-bit word units.
       </p>
       <p>
-        The MC protocol exposes no symbol table: labels defined in GX Works2 or GX Works3 are not visible to the client
-        unless they are assigned to a device. The device is therefore taken from the engineering project. A Thing
-        Description [[WOT-THING-DESCRIPTION]] carries that device, the data type, and the connection parameters, which
-        is exactly the information a Consumer cannot obtain from the controller itself.
+        This binding addresses values by device. A label defined in GX Works2 or GX Works3 is reached through the device
+        that is assigned to it, which is taken from the engineering project. A Thing Description
+        [[WOT-THING-DESCRIPTION]] carries that device, the data type, and the connection parameters, which is exactly
+        the information a Consumer cannot obtain from the controller itself. The MC protocol also provides label access
+        commands, with which an external device reads and writes global labels of GX Works3 by name, including labels to
+        which no device is assigned. They are available when the connected station and the request destination are iQ-R
+        controllers and <em>Access from External Device</em> is enabled for the label in GX Works3 [[MC-PROTOCOL]]. This
+        version of the binding does not use them.
       </p>
       <p>The following topics are outside the initial scope:</p>
       <ul>
         <li>the 1E frame of the MELSEC-A and FX3 Ethernet modules, and the 1C to 4C frames of serial communication;</li>
         <li>remote RUN, STOP, PAUSE, and RESET of the controller, and remote password unlock and lock;</li>
         <li>buffer memory of intelligent function modules and access to other stations by extension specification;</li>
-        <li>labels, which the iQ-R series can access with dedicated commands;</li>
+        <li>the label access commands of the iQ-R series, described above;</li>
         <li>monitor registration and random read and write of non-contiguous devices with one Form; and</li>
         <li>
           individual bits of word devices, such as <code>D100.3</code>, as the target of a Form, except as fields of a
@@ -232,11 +241,19 @@ station = 1*3DIGIT
           <li>
             <code>mcv:frame</code> selects the 3E frame (<code>3E</code>) or the 4E frame (<code>4E</code>), which adds
             a serial number to match responses to requests. When absent, an implementation MUST use the 3E frame.
+            Controllers of the iQ-F series support only the 3E frame [[MC-PROTOCOL-IQF]], so a Thing Description whose
+            <code>mcv:series</code> is <code>iQ-F</code> MUST NOT declare the 4E frame, and a Consumer MUST reject one
+            that does.
           </li>
           <li>
-            <code>mcv:dataCode</code> selects binary code (<code>binary</code>) or ASCII code (<code>ascii</code>) and
-            MUST match the <em>Communication Data Code</em> setting of the controller. When absent, an implementation
-            MUST use binary code.
+            <code>mcv:dataCode</code> selects binary code (<code>binary</code>), ASCII code (<code>ascii</code>), or,
+            for controllers of the iQ-F series only, ASCII code with octal input and output numbers
+            (<code>asciiOctal</code>), and MUST match the <em>Communication Data Code</em> setting of the controller. On
+            an iQ-F controller, <code>ascii</code> corresponds to the setting <em>ASCII code (X, Y HEX)</em> and
+            <code>asciiOctal</code> to <em>ASCII code (X, Y OCT)</em> [[MC-PROTOCOL-IQF]]. The two settings differ only
+            in how the device numbers of <code>X</code> and <code>Y</code> are transferred, see
+            <a href="#devices">Devices</a>; the address in a Form is the same for both. A Consumer MUST reject
+            <code>asciiOctal</code> for any other series. When absent, an implementation MUST use binary code.
           </li>
           <li>
             <code>mcv:series</code> names the controller series, one of <code>iQ-R</code>, <code>iQ-L</code>,
@@ -264,22 +281,26 @@ station = 1*3DIGIT
         <pre class="nohighlight">
 mc-address-URI  = mc-URI "/" address
 address         = device device-number [ ":" data-type ]
-device          = "X" / "Y" / "M" / "L" / "F" / "V" / "B" / "SM" / "SB" / "DX" / "DY"
-                / "TS" / "TC" / "SS" / "SC" / "CS" / "CC"
-                / "D" / "W" / "R" / "ZR" / "SD" / "SW" / "TN" / "SN" / "CN" / "Z"
+device          = "X" / "Y" / "M" / "L" / "F" / "V" / "B" / "S" / "SM" / "SB" / "DX" / "DY"
+                / "TS" / "TC" / "STS" / "STC" / "CS" / "CC"
+                / "D" / "W" / "R" / "ZR" / "SD" / "SW" / "TN" / "STN" / "CN" / "Z"
 device-number   = 1*HEXDIG
 data-type       = type-name [ "(" length ")" ]
         </pre>
         <p>
           The <code>address</code> is the device notation of GX Works2 and GX Works3, so that it can be copied from the
           engineering project, followed by the data type, which is the notation of [[PLC4X-SLMP]]. The device number is
-          written in the notation that the <a href="#devices">Devices</a> table gives for the device. The optional
-          <code>length</code> declares the length of a <code>STRING</code> or <code>WSTRING</code> value in characters.
-          The data type MUST be present, except in the address of a <a href="#structures">structure</a>, which names
-          only the first device, as in <code>D2000</code>. The address of an elementary type contains a colon, so a
-          relative <code>href</code> carrying an address MUST start with <code>./</code>, as in <code>./D100:INT</code>,
-          because a colon is not allowed in the first segment of a relative reference [[RFC3986]]. Reference resolution
-          removes the leading <code>./</code>.
+          written in the address notation that the <a href="#devices">Devices</a> table gives for the device. Where a
+          device name is the beginning of another, as <code>S</code> is of <code>SB</code>, <code>SD</code>,
+          <code>SM</code>, <code>STS</code>, <code>STC</code>, <code>STN</code>, and <code>SW</code>, the longest device
+          name that matches is used, so <code>SB10</code> is link special relay 10 and not a step relay. The optional
+          <code>length</code> declares the length of a <code>STRING</code> value in bytes or of a
+          <code>WSTRING</code> value in UTF-16 code units, see <a href="#data-types">Data Types</a>. The data type MUST
+          be present, except in the address of a <a href="#structures">structure</a>, which names only the first device,
+          as in <code>D2000</code>. The address of an elementary type contains a colon, so a relative
+          <code>href</code> carrying an address MUST start with <code>./</code>, as in <code>./D100:INT</code>, because
+          a colon is not allowed in the first segment of a relative reference [[RFC3986]]. Reference resolution removes
+          the leading <code>./</code>.
         </p>
         <table class="def">
           <thead>
@@ -310,6 +331,10 @@ data-type       = type-name [ "(" length ")" ]
               <td>Input 17 (octal) on an iQ-F controller</td>
             </tr>
             <tr>
+              <td><code>S20:BOOL</code></td>
+              <td>Step relay 20</td>
+            </tr>
+            <tr>
               <td><code>W1A:WORD</code></td>
               <td>Link register 1A (hexadecimal)</td>
             </tr>
@@ -319,7 +344,7 @@ data-type       = type-name [ "(" length ")" ]
             </tr>
             <tr>
               <td><code>D300:STRING(20)</code></td>
-              <td>String of up to 20 characters in data registers 300 to 310</td>
+              <td>String of up to 20 bytes in data registers 300 to 310</td>
             </tr>
           </tbody>
         </table>
@@ -353,9 +378,12 @@ data-type       = type-name [ "(" length ")" ]
           <code>31</code>.
         </p>
         <p>
-          When the explicit terms are present, they take precedence over the address in <code>href</code>, and the
+          Every Form MUST carry at least one of the two forms of addressing. When the explicit terms are present, they
+          take precedence over the address in <code>href</code>, in the same way that <code>mcv:type</code> and
+          <code>mcv:length</code> take precedence over the data type and length in <code>href</code>, and the
           <code>href</code> then only identifies the Form target. A Consumer MUST reject a Form in which both forms of
-          addressing are present and describe different locations. Every Form MUST carry at least one of the two.
+          addressing are present and describe different locations, and a Form whose <code>href</code> carries a data
+          type that differs from <code>mcv:type</code> or a length that differs from <code>mcv:length</code>.
         </p>
         <pre class="example json" title="Explicit address terms">
 {
@@ -411,7 +439,7 @@ data-type       = type-name [ "(" length ")" ]
               <td>optional, default <code>3E</code></td>
               <td>
                 <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
-                >, one of <code>3E</code> or <code>4E</code>
+                >, one of <code>3E</code> or <code>4E</code>; only <code>3E</code> for <code>iQ-F</code>
               </td>
             </tr>
             <tr>
@@ -420,7 +448,8 @@ data-type       = type-name [ "(" length ")" ]
               <td>optional, default <code>binary</code></td>
               <td>
                 <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#string"><code>string</code></a
-                >, one of <code>binary</code> or <code>ascii</code>
+                >, one of <code>binary</code>, <code>ascii</code>, or <code>asciiOctal</code>;
+                <code>asciiOctal</code> only for <code>iQ-F</code>
               </td>
             </tr>
             <tr>
@@ -533,7 +562,10 @@ data-type       = type-name [ "(" length ")" ]
             </tr>
             <tr>
               <td><code>mcv:length</code></td>
-              <td>Length of a <code>mcv:STRING</code> or <code>mcv:WSTRING</code> value, in characters.</td>
+              <td>
+                Declared length of a <code>mcv:STRING</code> value in bytes, or of a <code>mcv:WSTRING</code> value in
+                UTF-16 code units, see <a href="#data-types">Data Types</a>.
+              </td>
               <td>required for strings addressed with the explicit terms</td>
               <td>
                 <a href="http://www.w3.org/TR/2012/REC-xmlschema11-2-20120405/#positiveInteger"
@@ -571,8 +603,9 @@ data-type       = type-name [ "(" length ")" ]
         <h3>Devices</h3>
         <p>
           The device determines which part of the controller memory the device number refers to, and whether it holds
-          bits or 16-bit words. Not every series has every device. The device code is the value that identifies the
-          device in binary code in the Q/L format of the device commands [[MC-PROTOCOL]].
+          bits or 16-bit words. Not every series has every device. The address notation is the notation of the device
+          number in GX Works2 and GX Works3 and in the address of a Form. The device code is the value that identifies
+          the device in binary code in the Q/L format of the device commands [[MC-PROTOCOL]] [[MC-PROTOCOL-IQF]].
         </p>
         <table class="def">
           <thead>
@@ -580,7 +613,7 @@ data-type       = type-name [ "(" length ")" ]
               <th>Device</th>
               <th>Name</th>
               <th>Unit</th>
-              <th>Device number notation</th>
+              <th>Address notation</th>
               <th>Device code</th>
             </tr>
           </thead>
@@ -635,6 +668,13 @@ data-type       = type-name [ "(" length ")" ]
               <td><code>0xA0</code></td>
             </tr>
             <tr>
+              <td><code>S</code></td>
+              <td>Step relay</td>
+              <td>bit</td>
+              <td>decimal</td>
+              <td><code>0x98</code></td>
+            </tr>
+            <tr>
               <td><code>SM</code></td>
               <td>Special relay</td>
               <td>bit</td>
@@ -670,7 +710,7 @@ data-type       = type-name [ "(" length ")" ]
               <td><code>0xC1</code>, <code>0xC0</code></td>
             </tr>
             <tr>
-              <td><code>SS</code>, <code>SC</code></td>
+              <td><code>STS</code>, <code>STC</code></td>
               <td>Retentive timer contact, retentive timer coil</td>
               <td>bit</td>
               <td>decimal</td>
@@ -733,7 +773,7 @@ data-type       = type-name [ "(" length ")" ]
               <td><code>0xC2</code></td>
             </tr>
             <tr>
-              <td><code>SN</code></td>
+              <td><code>STN</code></td>
               <td>Retentive timer current value</td>
               <td>word</td>
               <td>decimal</td>
@@ -756,9 +796,30 @@ data-type       = type-name [ "(" length ")" ]
           </tbody>
         </table>
         <p>
+          In binary code, a device number is transferred as its numeric value. In ASCII code, it is transferred as
+          digits, which are those of the address notation with the following exceptions [[MC-PROTOCOL]]
+          [[MC-PROTOCOL-IQF]]:
+        </p>
+        <ul>
+          <li>
+            The device number of <code>ZR</code> is transferred in hexadecimal, except on iQ-F controllers, which use
+            decimal. The address <code>ZR100</code> of a Q series controller is thus transferred as <code>000064</code>.
+          </li>
+          <li>
+            On iQ-F controllers, the device numbers of <code>X</code> and <code>Y</code> are transferred in hexadecimal
+            with <code>ascii</code> and in octal with <code>asciiOctal</code>. The address <code>X17</code> is thus
+            transferred as <code>00000F</code> or as <code>000017</code>.
+          </li>
+        </ul>
+        <p>
+          In ASCII code, the device code is the device name, padded with <code>*</code>, except that the retentive timer
+          devices <code>STS</code>, <code>STC</code>, and <code>STN</code> have the device codes <code>SS</code>,
+          <code>SC</code>, and <code>SN</code> in the Q/L format [[MC-PROTOCOL]].
+        </p>
+        <p>
           An implementation MUST reject an address whose device it does not support rather than accessing a different
-          device, and MUST reject a device number that is not valid in the notation of the device for the declared
-          <code>mcv:series</code>.
+          device, and MUST reject a device number that is not valid in the address notation of the device for the
+          declared <code>mcv:series</code>.
         </p>
       </section>
 
@@ -824,12 +885,12 @@ data-type       = type-name [ "(" length ")" ]
             </tr>
             <tr>
               <td><code>mcv:STRING</code></td>
-              <td>Declared length plus 1 bytes, rounded up to whole words</td>
+              <td>Declared length in bytes plus 1 byte, rounded up to whole words, Shift_JIS</td>
               <td><code>string</code></td>
             </tr>
             <tr>
               <td><code>mcv:WSTRING</code></td>
-              <td>Declared length plus 1 words, UTF-16</td>
+              <td>Declared length in UTF-16 code units plus 1 word</td>
               <td><code>string</code></td>
             </tr>
             <tr>
@@ -852,11 +913,23 @@ data-type       = type-name [ "(" length ")" ]
           <code>M0:WORD</code> holds the relays <code>M0</code> to <code>M15</code>.
         </p>
         <p>
-          A <code>mcv:STRING</code> value holds two characters per word, the first character in the low byte, and is
-          terminated by a zero byte when it is shorter than the declared length. An implementation MUST decode the
-          characters up to the first zero byte, MUST NOT write more characters than the declared length, and MUST
-          terminate a shorter value with a zero byte. The characters are ASCII, or Shift_JIS where the controller
-          program uses it. A <code>mcv:WSTRING</code> value uses the same layout with one UTF-16 character per word.
+          A <code>mcv:STRING</code> value holds two bytes per word, the first byte in the low byte, and is terminated by
+          a zero byte when it is shorter than the declared length. Its characters are encoded in Shift_JIS, the encoding
+          of the character string type of GX Works2 and GX Works3, in which a single-byte character, such as an ASCII
+          character, occupies one byte and a double-byte character, such as a Japanese character, occupies two. The
+          bytes in the devices do not indicate which characters a value uses, so an implementation MUST decode and
+          encode every <code>mcv:STRING</code> value in Shift_JIS, in the variant of Windows code page 932, whose
+          single-byte characters <code>0x20</code> to <code>0x7E</code> are those of ASCII. A value of ASCII characters
+          is thus transferred unchanged.
+        </p>
+        <p>
+          The declared length of a <code>mcv:STRING</code> value counts bytes, as the declared length of a character
+          string in GX Works3 does, so a declared length of 20 holds 20 single-byte characters, 10 double-byte
+          characters, or a mixture of both. An implementation MUST decode the bytes up to the first zero byte, MUST
+          reject a value whose encoding is longer than the declared length or that cannot be encoded in Shift_JIS rather
+          than truncating or replacing characters, and MUST terminate a shorter value with a zero byte. A
+          <code>mcv:WSTRING</code> value uses the same layout with one UTF-16 code unit per word, and its declared
+          length counts code units.
         </p>
         <p>Implementations MUST reject an unsupported type rather than silently decode it as another type.</p>
       </section>
@@ -1025,8 +1098,8 @@ data-type       = type-name [ "(" length ")" ]
             <tr>
               <td><code>mcv:length</code></td>
               <td>
-                Declared length of an <code>mcv:STRING</code> or <code>mcv:WSTRING</code> member in characters, with the
-                same meaning as the Form term.
+                Declared length of an <code>mcv:STRING</code> member in bytes, or of an <code>mcv:WSTRING</code> member
+                in UTF-16 code units, with the same meaning as the Form term.
               </td>
               <td>required for string members; not allowed for others</td>
               <td>
@@ -1128,11 +1201,65 @@ data-type       = type-name [ "(" length ")" ]
           of 250 milliseconds [[MC-PROTOCOL]]. When <code>mcv:timeout</code> is given, an implementation SHOULD set the
           monitoring timer to that time, rounded up to whole units.
         </p>
+        <p id="transfer-limits">
+          The number of points that a single Batch Read or Batch Write request transfers depends on the series and the
+          data code, as given in the following table [[MC-PROTOCOL]] [[MC-PROTOCOL-IQF]]. Word units apply to word
+          devices and to bit devices read or written in word units, and bit units apply to <code>mcv:BOOL</code>
+          values.
+        </p>
+        <table class="def">
+          <thead>
+            <tr>
+              <th><code>mcv:series</code></th>
+              <th><code>mcv:dataCode</code></th>
+              <th>Word units</th>
+              <th>Bit units</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>iQ-R</code>, <code>iQ-L</code>, <code>Q</code>, <code>L</code></td>
+              <td><code>binary</code></td>
+              <td>960 words</td>
+              <td>7168 bits</td>
+            </tr>
+            <tr>
+              <td><code>iQ-R</code>, <code>iQ-L</code>, <code>Q</code>, <code>L</code></td>
+              <td><code>ascii</code></td>
+              <td>960 words</td>
+              <td>3584 bits</td>
+            </tr>
+            <tr>
+              <td><code>iQ-F</code></td>
+              <td><code>binary</code></td>
+              <td>960 words</td>
+              <td>3584 bits</td>
+            </tr>
+            <tr>
+              <td><code>iQ-F</code></td>
+              <td><code>ascii</code>, <code>asciiOctal</code></td>
+              <td>480 words</td>
+              <td>1792 bits</td>
+            </tr>
+            <tr>
+              <td><code>QnA</code></td>
+              <td><code>binary</code></td>
+              <td>480 words</td>
+              <td>3584 bits</td>
+            </tr>
+            <tr>
+              <td><code>QnA</code></td>
+              <td><code>ascii</code></td>
+              <td>480 words</td>
+              <td>1792 bits</td>
+            </tr>
+          </tbody>
+        </table>
         <p>
-          In the 3E frame, a single Batch Read or Batch Write request in the Q/L format transfers at most 960 words or
-          7168 bits [[MC-PROTOCOL]]. An implementation MUST reject a Form whose value does not fit in a single request
-          rather than splitting it, because the parts of a split value would not be read or written consistently. An
-          implementation MAY combine the reads of several Forms of the same endpoint into a single Random Read request.
+          An implementation MUST reject a Form whose value does not fit in a single request for the declared
+          <code>mcv:series</code> and <code>mcv:dataCode</code> rather than splitting it, because the parts of a split
+          value would not be read or written consistently. An implementation MAY combine the reads of several Forms of
+          the same endpoint into a single Random Read request.
         </p>
         <p>
           Writing a device while the controller is in RUN state requires that online change is enabled in its Ethernet
@@ -1220,12 +1347,13 @@ data-type       = type-name [ "(" length ")" ]
             without gaps, each occupying the number of words that <a href="#data-types">Data Types</a> gives for the
             type. For <code>mcv:STRING</code> and <code>mcv:WSTRING</code>, this is the size for the declared
             <code>mcv:length</code>, so that every element starts on a word boundary. The array is transferred in word
-            units, and the total, <code>mcv:elementCount</code> times the size of one element, MUST NOT exceed 960
-            words.
+            units, and the total, <code>mcv:elementCount</code> times the size of one element, MUST NOT exceed the
+            <a href="#transfer-limits">limit</a> for word units, which is at most 960 words.
           </li>
           <li>
             The elements of a <code>mcv:BOOL</code> array are consecutive bits of a bit device, transferred in bit
-            units, and <code>mcv:elementCount</code> MUST NOT exceed 7168.
+            units, and <code>mcv:elementCount</code> MUST NOT exceed the <a href="#transfer-limits">limit</a> for bit
+            units, which is at most 7168 bits.
           </li>
           <li><code>mcv:scale</code> and <code>mcv:offset</code> apply to each element.</li>
           <li>
@@ -1318,9 +1446,9 @@ data-type       = type-name [ "(" length ")" ]
         <p>
           A Form transfers <code>mcv:wordSize</code> words in word units, multiplied by
           <code>mcv:elementCount</code> for an array of structures, whose elements follow each other at a stride of
-          <code>mcv:wordSize</code>. The total MUST NOT exceed 960 words. A structure MAY be assigned to a bit device,
-          such as <code>M0</code>, in which case every word holds 16 consecutive bits as described in
-          <a href="#data-types">Data Types</a>.
+          <code>mcv:wordSize</code>. The total MUST NOT exceed the <a href="#transfer-limits">limit</a> for word units.
+          A structure MAY be assigned to a bit device, such as <code>M0</code>, in which case every word holds 16
+          consecutive bits as described in <a href="#data-types">Data Types</a>.
         </p>
         <p id="structure-layout">
           The offsets MUST describe the devices that the engineering tool assigns to the members, which the MC protocol
@@ -1625,6 +1753,10 @@ data-type       = type-name [ "(" length ")" ]
 
       <section id="example-iq-f">
         <h3>iQ-F in ASCII Code</h3>
+        <p>
+          The controller is set to <em>ASCII code (X, Y OCT)</em>, so the input <code>X17</code> is transferred with the
+          octal digits <code>000017</code>. A Form of this Thing transfers at most 480 words or 1792 bits.
+        </p>
         <pre class="example json" title="iQ-F Thing Description">
 {
   "@context": [
@@ -1637,7 +1769,8 @@ data-type       = type-name [ "(" length ")" ]
   "title": "Packaging Cell",
   "base": "mc://192.168.12.100:5010/",
   "mcv:series": "iQ-F",
-  "mcv:dataCode": "ascii",
+  "mcv:frame": "3E",
+  "mcv:dataCode": "asciiOctal",
   "securityDefinitions": {
     "nosec_sc": {
       "scheme": "nosec"
@@ -1707,7 +1840,19 @@ data-type       = type-name [ "(" length ")" ]
           always uses the Q/L format of the device commands, with three-byte device numbers, and Batch Read and Batch
           Write requests, one per Form;
         </li>
-        <li>realizes <code>observeproperty</code> by polling; and</li>
+        <li>realizes <code>observeproperty</code> by polling;</li>
+        <li>
+          decodes and encodes <code>mcv:STRING</code> values in Shift_JIS (Windows code page 932) with the declared
+          length in bytes, and rejects values that do not fit;
+        </li>
+        <li>
+          differs from this version of the binding in that it names the retentive timer devices <code>SS</code>,
+          <code>SC</code>, and <code>SN</code> instead of <code>STS</code>, <code>STC</code>, and <code>STN</code>, does
+          not support the step relay <code>S</code>, transfers the device numbers of <code>ZR</code> in decimal in ASCII
+          code, transfers <code>X</code> and <code>Y</code> of iQ-F controllers in ASCII code in octal, as this binding
+          specifies for <code>asciiOctal</code>, without accepting that value, applies the limits of 960 words and 7168
+          bits regardless of series and data code, and accepts the 4E frame for iQ-F controllers; and
+        </li>
         <li>
           still accepts Thing Descriptions in its earlier format, which describes a value with an <code>href</code> of
           the form <code>{device}{number}[?{byteCount}]</code> and the unprefixed Form members
